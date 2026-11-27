@@ -573,6 +573,11 @@ DECLARE
     v_before numeric;
     v_after numeric;
 BEGIN
+    -- бронировать на сайте может только зарегистрированный гость, вошедший в личный кабинет
+    a := fn_account_from_token(p_token);
+    IF a.account_id IS NULL THEN
+        RAISE 'Для бронирования войдите в личный кабинет или зарегистрируйтесь';
+    END IF;
     p := _promo_find(p_promo, p_check_in);
     SELECT f.room_id INTO v_room FROM fn_public_search(p_check_in, p_check_out, p_guests) s
       JOIN fn_find_free_rooms(p_check_in, p_check_out, p_category, p_guests) f ON f.category_id = s.category_id
@@ -604,32 +609,30 @@ BEGIN
         UPDATE promo_code SET used_count = used_count + 1 WHERE promo_id = p.promo_id;
     END IF;
 
-    a := fn_account_from_token(p_token);
-    IF a.account_id IS NOT NULL THEN
-        UPDATE booking b SET account_id = a.account_id WHERE b.booking_id = v_id;
-        UPDATE guest_account ga SET guest_id = v_guest WHERE ga.account_id = a.account_id AND ga.guest_id IS NULL
-           AND NOT EXISTS (SELECT 1 FROM guest_account x WHERE x.guest_id = v_guest);
-    END IF;
+    UPDATE booking b SET account_id = a.account_id WHERE b.booking_id = v_id;
+    UPDATE guest_account ga SET guest_id = v_guest WHERE ga.account_id = a.account_id AND ga.guest_id IS NULL
+       AND NOT EXISTS (SELECT 1 FROM guest_account x WHERE x.guest_id = v_guest);
 
     RETURN QUERY SELECT b.booking_id, b.public_code, b.total_cost, b.first_night_cost FROM booking b WHERE b.booking_id = v_id;
 END
 $$;
 
--- Поиск брони гостем: номер брони + телефон/e-mail либо учётная запись-владелец
+-- Доступ гостя к брони: только из личного кабинета и только к своим броням
+-- (созданным из этой учётной записи или оформленным на гостя, связанного с ней).
+-- Параметр p_contact сохранён для совместимости сигнатуры и не используется.
 CREATE OR REPLACE FUNCTION _public_booking_id(p_code text, p_contact text, p_token text) RETURNS bigint
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
     v bigint;
-    v_digits text := regexp_replace(coalesce(p_contact, ''), '\D', '', 'g');
+    a guest_account := fn_account_from_token(p_token);
 BEGIN
-    SELECT b.booking_id INTO v FROM booking b JOIN guest g USING (guest_id)
+    IF a.account_id IS NULL THEN
+        RAISE 'Войдите в личный кабинет, чтобы управлять бронированием';
+    END IF;
+    SELECT b.booking_id INTO v FROM booking b
      WHERE b.public_code = upper(trim(p_code))
-       AND ((p_contact IS NOT NULL AND p_contact <> ''
-             AND (lower(g.email) = lower(trim(p_contact))
-                  OR (length(v_digits) >= 10 AND right(g.phone, 10) = right(v_digits, 10))))
-            OR b.account_id = (fn_account_from_token(p_token)).account_id
-            OR b.guest_id = (fn_account_from_token(p_token)).guest_id);
-    IF v IS NULL THEN RAISE 'Бронь не найдена: проверьте номер брони и контактные данные'; END IF;
+       AND (b.account_id = a.account_id OR (a.guest_id IS NOT NULL AND b.guest_id = a.guest_id));
+    IF v IS NULL THEN RAISE 'Бронь не найдена в вашем личном кабинете'; END IF;
     RETURN v;
 END
 $$;

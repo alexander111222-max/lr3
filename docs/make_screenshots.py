@@ -177,17 +177,19 @@ def main():
                  "document.querySelector('#searchForm button').click();"
                  "new Promise(r=>setTimeout(r,1500))")
     dialog_js = (search_js + ".then(()=>{document.querySelector('[data-book]').click();"
+                 "return new Promise(r=>setTimeout(r,1500));}).then(()=>{"
                  "const f=document.getElementById('bookForm');f.last_name.value='Иванов';f.first_name.value='Пётр';"
                  "f.phone.value='12345';f.email.value='ivanov@';f.querySelector('[type=submit]').click();})")
     scenes = [
         (None, [("/", "30_site_home", {"max_h": 6500}),
                 ("/", "31_site_results", {"js": search_js, "max_h": 2600}),
-                ("/", "32_site_booking_dialog", {"js": dialog_js, "max_h": 1100}),
+                ("/", "36_site_auth_required", {"js": search_js + ".then(()=>document.querySelector('[data-book]').click())"
+                                                         ".then(()=>new Promise(r=>setTimeout(r,1500)))", "max_h": 1000}),
                 ("/", "35_site_mobile", {"width": 390, "max_h": 2400}),
-                ("/account.html?code=" + last_completed, "34_site_find_booking",
-                 {"js": "document.querySelector('[name=contact]').value='+79111234567';"
-                        "document.querySelector('#findForm button').click();new Promise(r=>setTimeout(r,1200))"})]),
-        (("GUESTSID", guest_tok), [("/account.html", "33_site_account", {"max_h": 2400})]),
+                ("/account.html", "37_site_account_login", {"max_h": 1000})]),
+        (("GUESTSID", guest_tok), [("/account.html", "33_site_account", {"max_h": 2400}),
+                                   ("/account.html?code=" + last_completed, "34_site_find_booking", {"max_h": 2400}),
+                                   ("/", "32_site_booking_dialog", {"js": dialog_js, "max_h": 1100})]),
         (eng, [("/cgi-bin/maintenance.py", "40_maintenance_engineer"), ("/cgi-bin/notifications.py", "50_notifications")]),
         (None, [("/cgi-bin/login.py", "01_login")]),
         (rec, [

@@ -3,6 +3,30 @@
 
 let catalog = [];
 let lastSearch = null;
+let account = null;      // вошедший гость (null — не вошёл)
+let pendingCategory = null;
+
+async function refreshAccount() {
+  try { account = (await api('me')).account; } catch (e) { account = null; }
+  const link = document.getElementById('accountLink');
+  link.textContent = account ? account.full_name.split(' ')[0] + ' · кабинет' : 'Войти';
+  return account;
+}
+
+function showBookingStep(needAuth) {
+  document.getElementById('bookAuth').hidden = !needAuth;
+  document.getElementById('bookForm').hidden = needAuth;
+  document.getElementById('bookDone').hidden = true;
+}
+
+function prefillFromAccount(form) {
+  if (!account) return;
+  const parts = account.full_name.trim().split(/\s+/);
+  if (!form.last_name.value && parts[0]) form.last_name.value = parts[0];
+  if (!form.first_name.value && parts[1]) form.first_name.value = parts[1];
+  if (!form.email.value) form.email.value = account.email;
+  if (!form.phone.value && account.phone) form.phone.value = account.phone;
+}
 
 function gallery(photos, rating) {
   const imgs = (photos || []).map((p, i) =>
@@ -74,21 +98,29 @@ function renderResults(data, params) {
   sec.scrollIntoView({ behavior: 'smooth' });
 }
 
-function openBooking(categoryId) {
+async function openBooking(categoryId) {
+  pendingCategory = categoryId;
+  await refreshAccount();
+  if (!account) {                       // без входа бронирование недоступно
+    showBookingStep(true);
+    const d = document.getElementById('bookDialog');
+    if (!d.open) d.showModal();
+    return;
+  }
   const r = lastSearch.data.results.find(x => x.category_id === categoryId);
   const p = lastSearch.params;
   const dlg = document.getElementById('bookDialog');
   const form = document.getElementById('bookForm');
-  form.hidden = false;
-  document.getElementById('bookDone').hidden = true;
+  showBookingStep(false);
   clearErrors(form);
+  prefillFromAccount(form);
   document.getElementById('bookCategory').textContent = r.category_name;
   document.getElementById('bookSummary').innerHTML =
     `<span>Заезд <b>${fmtDate(p.check_in)}</b></span><span>Выезд <b>${fmtDate(p.check_out)}</b></span>` +
     `<span>Гостей <b>${esc(p.guests)}</b></span><span>Итого <b>${money(r.total_after)}</b></span>`;
   for (const k of ['check_in', 'check_out', 'guests', 'promo']) form.elements[k].value = p[k] || '';
   form.elements.category_id.value = categoryId;
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
 
 async function loadReviews() {
@@ -174,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       payBtn.textContent = 'Оплатить онлайн';
       document.getElementById('manageLink').href = '/account.html?code=' + b.public_code;
       done.dataset.code = b.public_code;
-      done.dataset.contact = bf.email.value.trim();
+      done.dataset.contact = account ? account.email : bf.email.value.trim();
       toast('Бронирование ' + b.public_code + ' создано');
     });
   });
@@ -184,8 +216,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.target.disabled = true;
     e.target.textContent = 'Проводим оплату…';
     try {
-      const r = await api('pay', { code: done.dataset.code, contact: done.dataset.contact }, 'POST');
-      const { booking: b } = await api('booking', { code: done.dataset.code, contact: done.dataset.contact });
+      const r = await api('pay', { code: done.dataset.code }, 'POST');
+      const { booking: b } = await api('booking', { code: done.dataset.code });
       done.querySelector('h3').textContent = 'Бронирование подтверждено';
       document.getElementById('doneInfo').innerHTML =
         `Оплачено <b>${money(r.amount)}</b>. Статус брони: <b>${esc(b.status_ru)}</b>.<br>` +
@@ -202,6 +234,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById('bookDialog').close()));
 
+  // вход / регистрация внутри окна бронирования
+  document.querySelectorAll('#bookAuth .tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#bookAuth .tab').forEach(x => x.classList.toggle('active', x === t));
+    document.querySelectorAll('#bookAuth [data-pane]').forEach(f => (f.hidden = f.dataset.pane !== t.dataset.tab));
+  }));
+  const pwdRule = f => (/\d/.test(f.password.value) && /[A-Za-zА-Яа-я]/.test(f.password.value)) ? {} : { password: 'Нужны буквы и цифры' };
+  for (const [id, action, extra] of [['dlgLogin', 'login', null], ['dlgRegister', 'register', pwdRule]]) {
+    const f = document.getElementById(id);
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validate(f, extra)) return;
+      submitting(f, async () => {
+        const r = await api(action, formData(f), 'POST');
+        toast(r.message);
+        f.reset();
+        await refreshAccount();
+        if (pendingCategory) await openBooking(pendingCategory);
+      });
+    });
+  }
+
   const cf = document.getElementById('contactForm');
   cf.addEventListener('submit', e => {
     e.preventDefault();
@@ -215,6 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     submitting(nf, async () => { const r = await api('subscribe', formData(nf), 'POST'); toast(r.message); nf.reset(); });
   });
 
+  refreshAccount();
   try {
     catalog = (await api('catalog')).categories;
     renderCatalog();

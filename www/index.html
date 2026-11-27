@@ -17,7 +17,7 @@
     <nav class="mainnav" id="mainnav">
       <a href="#rooms">Номера</a><a href="#reviews">Отзывы</a><a href="#news">Новости</a>
       <a href="#faq">Вопросы</a><a href="#contacts">Контакты</a>
-      <a class="btn btn-ghost" href="/account.html" id="accountLink">Личный кабинет</a>
+      <a class="btn btn-ghost" href="/account.html" id="accountLink">Войти</a>
     </nav>
   </div>
 </header>
@@ -118,12 +118,35 @@
 <footer class="footer">
   <div class="wrap footer-in">
     <span>© 2026 <span data-info="hotel_name"></span></span>
-    <a href="/account.html">Найти бронирование</a>
+    <a href="/account.html">Личный кабинет</a>
     <a href="/cgi-bin/login.py">Вход для сотрудников</a>
   </div>
 </footer>
 
 <dialog class="dialog" id="bookDialog">
+  <div id="bookAuth" hidden>
+    <button class="dialog-close" type="button" data-close aria-label="Закрыть">×</button>
+    <h3>Войдите, чтобы забронировать</h3>
+    <p class="muted">Бронирование и оплата доступны только зарегистрированным гостям. Все ваши брони будут в личном кабинете.</p>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="login">Вход</button>
+      <button type="button" class="tab" data-tab="register">Регистрация</button>
+    </div>
+    <form class="form" id="dlgLogin" data-pane="login" novalidate>
+      <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+      <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+      <p class="form-error" data-error-for="form"></p>
+      <button class="btn btn-dark btn-wide" type="submit">Войти и продолжить</button>
+    </form>
+    <form class="form" id="dlgRegister" data-pane="register" hidden novalidate>
+      <label>Фамилия и имя<input name="full_name" required minlength="2" maxlength="150" autocomplete="name"></label>
+      <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Телефон<input name="phone" type="tel" placeholder="+79111234567" autocomplete="tel"></label>
+      <label>Пароль (не менее 8 символов, буквы и цифры)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <p class="form-error" data-error-for="form"></p>
+      <button class="btn btn-dark btn-wide" type="submit">Зарегистрироваться и продолжить</button>
+    </form>
+  </div>
   <form class="form" id="bookForm" novalidate>
     <button class="dialog-close" type="button" data-close aria-label="Закрыть">×</button>
     <h3>Бронирование: <span id="bookCategory"></span></h3>
@@ -158,7 +181,7 @@
     <p class="muted" id="doneInfo">Сохраните номер — он нужен для управления бронью. Бронь подтверждается после оплаты первых суток (<b id="doneFirst"></b>) в течение 60 минут.</p>
     <div class="actions">
       <button class="btn btn-gold" type="button" id="payNow">Оплатить онлайн</button>
-      <a class="btn btn-ghost-dark" id="manageLink" href="/account.html">Управление бронью</a>
+      <a class="btn btn-ghost-dark" id="manageLink" href="/account.html">Мои бронирования</a>
     </div>
     <p class="muted small">Демонстрационный платёжный шлюз: реквизиты карты не запрашиваются и не хранятся.</p>
   </div>

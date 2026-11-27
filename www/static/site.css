@@ -190,3 +190,7 @@ details p { margin: 10px 0 0; color: #4b5260; }
 
 /* атрибут hidden всегда скрывает элемент, даже если у класса задан display */
 [hidden] { display: none !important; }
+
+.auth-card { max-width: 520px; margin: 0 auto; }
+.booking-grid.two { grid-template-columns: 1fr 1fr; }
+.list-item.active { border-color: var(--gold); background: #fffaf0; }

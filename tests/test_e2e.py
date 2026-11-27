@@ -230,74 +230,102 @@ class E2E(unittest.TestCase):
 
     # ------------------------------------------------------------------
     def test_06_public_site(self):
-        c = Client(self.base)
         api = "/cgi-bin/public_api.py"
 
-        def call(action, data=None, **params):
-            if data is not None:
-                code, _, body = c.req(api, {"action": action, **data})
-            else:
-                code, _, body = c.req(api, params={"action": action, **params})
-            return code, json.loads(body)
+        def caller(c):
+            def call(action, data=None, **params):
+                if data is not None:
+                    code, _, body = c.req(api, {"action": action, **data})
+                else:
+                    code, _, body = c.req(api, params={"action": action, **params})
+                return code, json.loads(body)
+            return call
 
-        self.assertEqual(c.req("/")[0], 200)
-        self.assertIn("searchForm", c.req("/index.html")[2])
-        self.assertIn("findForm", c.req("/account.html")[2])
+        anon = Client(self.base)
+        call = caller(anon)
+        self.assertEqual(anon.req("/")[0], 200)
+        self.assertIn("searchForm", anon.req("/index.html")[2])
+        self.assertIn("loginForm", anon.req("/account.html")[2])
         code, d = call("catalog")
         self.assertEqual(len(d["categories"]), 4)
         self.assertTrue(d["categories"][0]["photos"])
         t = date.today()
         ci, co = t + timedelta(4), t + timedelta(6)
+        # поиск доступен без входа
         code, d = call("search", check_in=ci, check_out=co, guests=2, promo="WELCOME10")
         self.assertEqual(code, 200)
         self.assertEqual(float(d["results"][0]["promo_pct"]), 10.0)
-        code, d = call("search", check_in=ci, check_out=co, guests=2, promo="NOSUCH")
-        self.assertEqual(code, 409)
+        self.assertEqual(call("search", check_in=ci, check_out=co, guests=2, promo="NOSUCH")[0], 409)
         base = {"check_in": ci, "check_out": co, "guests": 2, "category_id": 2, "promo": "WELCOME10",
                 "last_name": "Сайтов", "first_name": "Олег", "birth_date": "1991-02-03", "doc_type": "passport_rf",
                 "doc_number": "4012" + str(200000 + time.time_ns() // 1000 % 799999), "phone": "+79007770011",
                 "email": "site@example.com", "agree": "1"}
-        code, d = call("book", {**base, "phone": "123", "agree": ""})
+        # без входа: бронирование, оплата, просмотр брони запрещены (401)
+        code, d = call("book", base)
+        self.assertEqual(code, 401)
+        self.assertTrue(d["auth_required"])
+        for action in ("pay", "cancel"):
+            self.assertEqual(call(action, {"code": "AAAAAAAA"})[0], 401)
+        self.assertEqual(call("booking", code="AAAAAAAA")[0], 401)
+        self.assertEqual(call("my_bookings")[0], 401)
+        # регистрация нового гостя
+        user = Client(self.base)
+        ucall = caller(user)
+        email = f"user{time.time_ns() % 10**9}@example.com"
+        self.assertEqual(ucall("register", {"email": email, "password": "short", "full_name": "Сайтов Олег"})[0], 422)
+        code, d = ucall("register", {"email": email, "password": "Passw0rd1", "full_name": "Сайтов Олег",
+                                     "phone": "+79007770011"})
+        self.assertEqual(code, 201, d)
+        code, d = ucall("book", {**base, "phone": "123", "agree": ""})
         self.assertEqual(code, 422)
         self.assertIn("phone", d["fields"])
         self.assertIn("agree", d["fields"])
-        code, d = call("book", base)
+        code, d = ucall("book", base)
         self.assertEqual(code, 201, d)
         pc = d["booking"]["public_code"]
-        self.assertEqual(call("booking", code=pc, contact="wrong@example.com")[0], 409)
-        code, d = call("booking", code=pc, contact="+7 900 777-00-11")
-        self.assertEqual(d["booking"]["status"], "created")
-        code, d = call("pay", {"code": pc, "contact": "site@example.com"})
+        code, d = ucall("my_bookings")
+        self.assertIn(pc, [b["public_code"] for b in d["bookings"]])
+        self.assertEqual(ucall("booking", code=pc)[1]["booking"]["status"], "created")
+        # другой гость не видит и не может оплатить чужую бронь
+        other = Client(self.base)
+        ocall = caller(other)
+        self.assertEqual(ocall("login", {"email": "guest@example.com", "password": "Guest2026"})[0], 200)
+        code, d = ocall("booking", code=pc)
+        self.assertEqual(code, 409)
+        self.assertIn("не найдена", d["error"])
+        self.assertEqual(ocall("pay", {"code": pc})[0], 409)
+        # владелец оплачивает и отменяет
+        code, d = ucall("pay", {"code": pc})
         self.assertEqual(code, 200, d)
-        code, d = call("booking", code=pc, contact="site@example.com")
+        code, d = ucall("booking", code=pc)
         self.assertEqual(d["booking"]["status"], "confirmed")
         self.assertEqual(float(d["booking"]["balance"]), 0.0)
-        self.assertEqual(call("cancel", {"code": pc, "contact": "site@example.com"})[0], 200)
-        # учётная запись гостя
-        self.assertEqual(call("login", {"email": "guest@example.com", "password": "bad"})[0], 409)
-        self.assertEqual(call("login", {"email": "guest@example.com", "password": "Guest2026"})[0], 200)
-        code, d = call("me")
+        self.assertEqual(ucall("cancel", {"code": pc})[0], 200)
+        # демо-гость: вход, список броней, отзыв по завершённому проживанию
+        self.assertEqual(ocall("login", {"email": "guest@example.com", "password": "bad"})[0], 409)
+        code, d = ocall("me")
         self.assertEqual(d["account"]["email"], "guest@example.com")
-        code, d = call("my_bookings")
-        done = [b for b in d["bookings"] if b["status"] == "completed"]
+        done = [b for b in ocall("my_bookings")[1]["bookings"] if b["status"] == "completed"]
         self.assertTrue(done)
-        results = [call("review", {"code": b["public_code"], "rating": 5, "title": "Отлично",
-                                   "body": "Всё понравилось, спасибо персоналу!"})[0] for b in done]
-        # при повторном прогоне отзывы уже оставлены — тогда отказ должен быть именно по этой причине
-        if 200 not in results:
-            msg = call("review", {"code": done[0]["public_code"], "rating": 5, "title": "Отлично",
-                                  "body": "Всё понравилось, спасибо персоналу!"})[1]["error"]
+        results = [ocall("review", {"code": b["public_code"], "rating": 5, "title": "Отлично",
+                                    "body": "Всё понравилось, спасибо персоналу!"})[0] for b in done]
+        if 200 not in results:      # повторный прогон: отзывы уже оставлены
+            msg = ocall("review", {"code": done[0]["public_code"], "rating": 5, "title": "Отлично",
+                                   "body": "Всё понравилось, спасибо персоналу!"})[1]["error"]
             self.assertIn("уже оставлен", msg)
         self.assertEqual(call("contact", {"name": "Тест", "email": "t@example.com", "subject": "Вопрос",
                                           "body": "Есть ли парковка для автобуса?"})[0], 200)
         self.assertEqual(call("subscribe", {"email": "news@example.com"})[0], 200)
-        self.assertEqual(call("logout", {})[0], 200)
-        self.assertIsNone(call("me")[1]["account"])
-        # роль hotel_public не имеет прямого доступа к таблицам
+        self.assertEqual(ucall("logout", {})[0], 200)
+        self.assertIsNone(ucall("me")[1]["account"])
+        self.assertEqual(ucall("booking", code=pc)[0], 401)
+        # роль hotel_public не имеет прямого доступа к таблицам и не может вызвать функции брони без сеанса
         import psycopg
-        with psycopg.connect(host="127.0.0.1", user="hotel_public", dbname="hotel") as pg:
+        with psycopg.connect(host="127.0.0.1", user="hotel_public", dbname="hotel", autocommit=True) as pg:
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 pg.execute("SELECT * FROM hotel.guest LIMIT 1")
+            with self.assertRaises(psycopg.errors.RaiseException):
+                pg.execute("SELECT hotel.fn_public_pay(%s, '+79007770011', NULL)", (pc,))
 
     def test_07_staff_modules(self):
         today = date.today()

@@ -4,9 +4,11 @@
 
 GET  ?action=info | catalog | reviews | news | faq | me | my_bookings
 GET  ?action=search&check_in=&check_out=&guests=[&promo=]
-GET  ?action=booking&code=&contact=
+GET  ?action=booking&code=
 POST action=book | pay | cancel | review | contact | subscribe | register | login | logout
 Сеанс гостя — cookie GUESTSID (HttpOnly, SameSite=Lax).
+Бронирование, оплата, отмена, отзыв и просмотр брони доступны только вошедшему гостю
+и только для его собственных броней (проверяется также хранимыми функциями СУБД).
 """
 import os
 import sys
@@ -24,6 +26,11 @@ from app.validate import ValidationError, Validator
 COOKIE = "GUESTSID"
 GET_ACTIONS = {"info", "catalog", "reviews", "news", "faq", "me", "my_bookings", "search", "booking"}
 POST_ACTIONS = {"book", "pay", "cancel", "review", "contact", "subscribe", "register", "login", "logout"}
+AUTH_ACTIONS = {"book", "pay", "cancel", "review", "booking", "my_bookings"}
+
+
+class AuthRequired(Exception):
+    pass
 
 
 def stay(v, today):
@@ -41,8 +48,7 @@ def stay(v, today):
 def contact_params(v):
     code = v.string("code", "Номер брони", max_len=8, min_len=8, pattern=r"[A-Fa-f0-9]{8}",
                     pattern_msg="Номер брони — 8 символов, например 3F9A12BC")
-    contact = v.string("contact", "Телефон или e-mail", required=False, max_len=120)
-    return code.upper() if code else None, contact
+    return code.upper() if code else None, None
 
 
 def handle(req, conn, token):
@@ -50,6 +56,10 @@ def handle(req, conn, token):
     allowed = POST_ACTIONS if req.method == "POST" else GET_ACTIONS
     if action not in allowed:
         raise BadRequest("Неизвестное действие или неверный метод запроса")
+    if action in AUTH_ACTIONS:
+        account = db.one(conn, "SELECT * FROM fn_account_me(%s)", (token,)) if token else None
+        if account is None:
+            raise AuthRequired()
     v = Validator(req)
     today = date.today()
 
@@ -179,6 +189,9 @@ def main():
         resp = json_response({"ok": True, **data}, status or "200 OK")
         if new_token is not None:
             resp.set_cookie(COOKIE, new_token, max_age=7 * 86400 if new_token else 0)
+    except AuthRequired:
+        resp = json_response({"ok": False, "auth_required": True,
+                              "error": "Войдите в личный кабинет или зарегистрируйтесь"}, "401 Unauthorized")
     except BadRequest as e:
         resp = json_response({"ok": False, "error": str(e)}, "400 Bad Request")
     except ValidationError as e:

@@ -1,13 +1,15 @@
-/* Личный кабинет гостя и управление бронированием. */
+/* Личный кабинет гостя: вход/регистрация, свои бронирования, оплата, отмена, отзыв.
+   Все действия с бронью доступны только вошедшему гостю и только для его броней. */
 'use strict';
 
-let current = null;   // {code, contact}
+let current = null;   // номер выбранной брони
 
-async function showBooking(code, contact) {
-  const { booking: b } = await api('booking', { code, contact });
-  current = { code, contact };
-  const card = document.getElementById('bookingCard');
-  card.hidden = false;
+async function showBooking(code) {
+  const { booking: b } = await api('booking', { code });
+  current = code;
+  document.getElementById('bookingEmpty').hidden = true;
+  document.getElementById('bookingBody').hidden = false;
+  document.querySelectorAll('#myBookings .list-item').forEach(el => el.classList.toggle('active', el.dataset.code === code));
   document.getElementById('bCode').textContent = b.public_code;
   const st = document.getElementById('bStatus');
   st.textContent = b.status_ru;
@@ -27,14 +29,13 @@ async function showBooking(code, contact) {
       + (b.status === 'created' ? ' Неоплаченная бронь аннулируется через 60 минут после создания.' : '')
     : (b.has_review ? 'Спасибо за отзыв!' : '');
   document.getElementById('reviewForm').hidden = !b.can_review;
-  card.scrollIntoView({ behavior: 'smooth' });
 }
 
-async function loadProfile() {
+async function loadAccount() {
   const { account } = await api('me');
   document.getElementById('guestAuth').hidden = !!account;
-  document.getElementById('guestProfile').hidden = !account;
-  if (!account) return;
+  document.getElementById('guestArea').hidden = !account;
+  if (!account) return null;
   document.getElementById('profName').textContent = account.full_name;
   document.getElementById('profMail').textContent = account.email;
   document.getElementById('profLoyalty').textContent =
@@ -48,20 +49,18 @@ async function loadProfile() {
       <span class="status st-${esc(b.status)}">${esc(b.status_ru)}</span>
     </button>`).join('') || '<p class="muted">Бронирований пока нет. <a href="/">Найти номер</a></p>';
   box.querySelectorAll('[data-code]').forEach(el => el.addEventListener('click',
-    () => showBooking(el.dataset.code, '').catch(e => toast(e.error, true))));
+    () => showBooking(el.dataset.code).catch(e => toast(e.error, true))));
+  return bookings;
+}
+
+async function afterLogin() {
+  const bookings = await loadAccount();
+  const code = new URLSearchParams(location.search).get('code');
+  const pick = (bookings || []).find(b => b.public_code === code) || (bookings || [])[0];
+  if (pick) await showBooking(pick.public_code).catch(e => toast(e.error, true));
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const ff = document.getElementById('findForm');
-  const qs = new URLSearchParams(location.search);
-  if (qs.get('code')) ff.code.value = qs.get('code');
-
-  ff.addEventListener('submit', e => {
-    e.preventDefault();
-    if (!validate(ff)) return;
-    submitting(ff, () => showBooking(ff.code.value.trim().toUpperCase(), ff.contact.value.trim()));
-  });
-
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
     document.querySelectorAll('[data-pane]').forEach(p => (p.hidden = p.dataset.pane !== t.dataset.tab));
@@ -71,27 +70,32 @@ document.addEventListener('DOMContentLoaded', () => {
   lf.addEventListener('submit', e => {
     e.preventDefault();
     if (!validate(lf)) return;
-    submitting(lf, async () => { const r = await api('login', formData(lf), 'POST'); toast(r.message); await loadProfile(); });
+    submitting(lf, async () => { const r = await api('login', formData(lf), 'POST'); toast(r.message); lf.reset(); await afterLogin(); });
   });
   const rf = document.getElementById('registerForm');
   rf.addEventListener('submit', e => {
     e.preventDefault();
     if (!validate(rf, f => (/\d/.test(f.password.value) && /[A-Za-zА-Яа-я]/.test(f.password.value)) ? {} : { password: 'Нужны буквы и цифры' })) return;
-    submitting(rf, async () => { const r = await api('register', formData(rf), 'POST'); toast(r.message); await loadProfile(); });
+    submitting(rf, async () => { const r = await api('register', formData(rf), 'POST'); toast(r.message); rf.reset(); await afterLogin(); });
   });
   document.getElementById('logoutBtn').addEventListener('click', async () => {
-    await api('logout', {}, 'POST'); toast('Вы вышли'); loadProfile();
+    await api('logout', {}, 'POST');
+    current = null;
+    document.getElementById('bookingEmpty').hidden = false;
+    document.getElementById('bookingBody').hidden = true;
+    toast('Вы вышли из личного кабинета');
+    loadAccount();
   });
 
   document.getElementById('bPay').addEventListener('click', async e => {
     e.target.disabled = true;
-    try { const r = await api('pay', current, 'POST'); toast(r.message); await showBooking(current.code, current.contact); loadProfile(); }
+    try { const r = await api('pay', { code: current }, 'POST'); toast(r.message); await loadAccount(); await showBooking(current); }
     catch (err) { toast(err.error, true); } finally { e.target.disabled = false; }
   });
   document.getElementById('bCancel').addEventListener('click', async e => {
     if (!confirm('Отменить бронирование? Действие необратимо.')) return;
     e.target.disabled = true;
-    try { const r = await api('cancel', current, 'POST'); toast(r.message); await showBooking(current.code, current.contact); loadProfile(); }
+    try { const r = await api('cancel', { code: current }, 'POST'); toast(r.message); await loadAccount(); await showBooking(current); }
     catch (err) { toast(err.error, true); } finally { e.target.disabled = false; }
   });
 
@@ -108,10 +112,10 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     if (!validate(rv)) return;
     submitting(rv, async () => {
-      const r = await api('review', { ...current, ...formData(rv) }, 'POST');
+      const r = await api('review', { code: current, ...formData(rv) }, 'POST');
       toast(r.message); rv.hidden = true;
     });
   });
 
-  loadProfile().catch(() => {});
+  afterLogin().catch(() => {});
 });
