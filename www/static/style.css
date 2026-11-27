@@ -1,0 +1,152 @@
+/* =====================================================================
+   Портал сотрудников АИС «Гостиница» — стили
+   ===================================================================== */
+:root {
+  --navy: #1c2e4a; --navy-2: #2b4468; --gold: #c89b3c; --bg: #f4f5f8; --card: #fff;
+  --ink: #1f2430; --muted: #6b7280; --line: #e3e6ec; --ok: #2e7d4f; --warn: #b7791f; --bad: #b3362b; --info: #1d5fa8;
+  --r: 12px; --shadow: 0 6px 18px rgba(28,46,74,.08);
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 var(--sans); color: var(--ink); background: var(--bg); }
+a { color: var(--info); }
+h1 { font-size: 22px; margin: 0; font-weight: 600; }
+h2 { font-size: 17px; margin: 22px 0 10px; font-weight: 600; color: var(--navy); }
+h3 { font-size: 15px; margin: 0 0 10px; color: var(--navy); }
+.muted { color: var(--muted); } .small { font-size: 12px; }
+
+/* --- каркас --------------------------------------------------------- */
+.portal { display: flex; min-height: 100vh; }
+.sidebar { width: 248px; flex: none; background: var(--navy); color: #cdd6e4; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding-bottom: 20px; }
+.logo { display: flex; gap: 10px; align-items: center; padding: 18px 18px 14px; color: #fff; text-decoration: none; font-weight: 600; }
+.logo small { display: block; font-weight: 400; color: #9fb0c8; font-size: 11px; }
+.logo-mark { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: grid; place-items: center; font: 13px Georgia, serif; }
+.nav-group { margin-top: 10px; }
+.nav-title { text-transform: uppercase; font-size: 10.5px; letter-spacing: .12em; color: #7f93b0; padding: 8px 20px 4px; }
+.nav-item { display: flex; gap: 10px; align-items: center; padding: 8px 20px; color: #dbe2ee; text-decoration: none; border-left: 3px solid transparent; }
+.nav-item:hover { background: rgba(255,255,255,.06); }
+.nav-item.active { background: rgba(200,155,60,.15); border-left-color: var(--gold); color: #fff; }
+.ico { width: 18px; text-align: center; color: var(--gold); }
+.shell { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topline { background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 12px 24px; position: sticky; top: 0; z-index: 5; }
+.topline h1 { flex: 1; }
+.user { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--navy-2); color: #fff; display: grid; place-items: center; font-size: 12px; }
+.who { line-height: 1.2; } .who small { display: block; color: var(--muted); }
+.logout { font-size: 20px; text-decoration: none; color: var(--muted); }
+.bell { position: relative; text-decoration: none; font-size: 18px; }
+.bell .count { position: absolute; top: -6px; right: -10px; background: var(--bad); color: #fff; border-radius: 999px; font-size: 10px; padding: 1px 6px; }
+.menu-btn { display: none; border: 0; background: none; font-size: 22px; cursor: pointer; }
+.content { padding: 20px 24px; flex: 1; }
+.site-footer { color: #9aa3b2; font-size: 11px; padding: 10px 24px; }
+
+/* --- карточки, KPI, панели ------------------------------------------ */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { background: var(--card); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); border-top: 3px solid var(--gold); }
+.kpi b { display: block; font-size: 26px; color: var(--navy); }
+.kpi span { color: var(--muted); font-size: 12.5px; }
+.panel, section.box { background: var(--card); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 18px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+.columns > section { background: var(--card); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
+
+/* --- таблицы -------------------------------------------------------- */
+table.data { border-collapse: separate; border-spacing: 0; width: 100%; background: #fff; border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); margin: 6px 0 18px; }
+table.data th { background: #eef1f6; text-align: left; font-weight: 600; color: #3b4558; padding: 9px 10px; font-size: 12.5px; position: sticky; top: 0; }
+table.data td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+table.data tr:hover td { background: #fafbfd; }
+table.compact td { padding: 6px 10px; }
+.empty { color: var(--muted); background: #fff; border-radius: var(--r); padding: 18px; text-align: center; box-shadow: var(--shadow); }
+.table-filter { margin: 0 0 8px; max-width: 320px; }
+
+/* --- формы и кнопки ------------------------------------------------- */
+input, select, textarea { font: 14px var(--sans); padding: 7px 10px; border: 1px solid #cfd5df; border-radius: 8px; background: #fff; color: var(--ink); }
+textarea { width: 100%; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(200,155,60,.4); border-color: var(--gold); }
+.form { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 6px 0 12px; }
+.grid-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: end; }
+.grid-form button { justify-self: start; }
+.form-login { flex-direction: column; align-items: stretch; }
+.form-inline { align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #4b5563; }
+.field input[type=checkbox] { width: 18px; height: 18px; }
+.field-error { color: var(--bad); font-size: 11.5px; }
+.has-error input, .has-error select, .has-error textarea, .invalid { border-color: var(--bad) !important; background: #fff7f6; }
+button, .btn { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 13px var(--sans); cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .btn:hover { background: var(--navy-2); }
+button.danger, form[data-confirm] button { background: #fff; color: var(--bad); border: 1px solid var(--bad); }
+.op { display: inline-flex; margin: 4px 8px 4px 0; padding: 8px 10px; background: #f8f9fb; border-radius: 10px; border: 1px solid var(--line); }
+.inline-form { display: inline; margin-left: 8px; }
+.inline-form button { padding: 3px 8px; font-size: 12px; }
+.btn-link { font-size: 12.5px; }
+fieldset { border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-wrap: wrap; gap: 10px 16px; width: 100%; padding: 10px 14px; background: #fff; }
+legend { color: var(--muted); padding: 0 6px; }
+.choice { display: block; width: 100%; padding: 3px 0; }
+.checklist label { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; }
+.checklist input { width: 20px; height: 20px; }
+
+/* --- оповещения, значки --------------------------------------------- */
+.alert { padding: 10px 14px; margin: 0 0 14px; border-radius: 10px; }
+.alert-error { background: #fdecea; border: 1px solid #f0b4ad; color: #7d1d14; }
+.alert-ok { background: #e7f5ec; border: 1px solid #a8d8b9; color: #1d5a37; }
+.alert-info { background: #eaf2fd; border: 1px solid #b2cdf2; }
+.badge { padding: 2px 8px; border-radius: 999px; background: #e9ecf2; font-size: 11.5px; white-space: nowrap; font-weight: 600; }
+.booking-created, .task-new, .req-new, .invoice-open { background: #fff3cd; color: #7a5b00; }
+.booking-confirmed, .task-done, .invoice-closed, .req-done { background: #dcf3e5; color: var(--ok); }
+.booking-checked_in, .task-in_progress, .req-in_progress { background: #dbe8fb; color: #1d4f91; }
+.booking-completed { background: #ece9f8; color: #4b3f8f; }
+.booking-cancelled, .booking-annulled, .invoice-annulled, .req-rejected { background: #fbe3e1; color: var(--bad); }
+.room-free { background: #dcf3e5; color: var(--ok); } .room-reserved { background: #fff3cd; color: #7a5b00; }
+.room-occupied { background: #fbe3e1; color: var(--bad); } .room-dirty { background: #f6e3cb; color: #8a5a14; }
+.room-cleaning { background: #dbe8fb; color: #1d4f91; } .room-out_of_order { background: #d9dde4; color: #374151; }
+.prio-urgent { background: var(--bad); color: #fff; } .prio-high { background: #f6e3cb; color: #8a5a14; }
+
+/* --- шахматка ------------------------------------------------------- */
+.legend { list-style: none; display: flex; gap: 8px; padding: 0; flex-wrap: wrap; margin: 0 0 12px; }
+.legend li { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; }
+.floor { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+.floor-no { width: 56px; font-size: 12px; color: var(--muted); padding-top: 8px; }
+.rooms { display: flex; flex-wrap: wrap; gap: 6px; }
+.room { width: 92px; min-height: 60px; border-radius: 10px; padding: 5px 7px; font-size: 11px; text-decoration: none; color: var(--ink);
+  display: flex; flex-direction: column; border: 1px solid rgba(0,0,0,.06); transition: transform .12s; }
+.room:hover { transform: scale(1.04); box-shadow: var(--shadow); }
+.room .num { font-weight: 700; font-size: 14px; }
+.room .guest { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- вкладки и прочее ----------------------------------------------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+.tab { padding: 8px 14px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; }
+.tab.active { color: var(--navy); border-bottom-color: var(--gold); font-weight: 600; }
+.props { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+.props dt { color: var(--muted); }
+.props dd { margin: 0; }
+.balance { font-size: 16px; }
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+.timeline li { padding: 4px 0 8px 14px; position: relative; }
+.timeline li::before { content: ""; position: absolute; left: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.notif { display: flex; gap: 12px; padding: 12px 14px; background: #fff; border-radius: 10px; margin-bottom: 8px; box-shadow: var(--shadow); }
+.notif.unread { border-left: 3px solid var(--gold); }
+.trace { white-space: pre-wrap; font-size: 12px; background: #fff; padding: 8px; }
+figure.chart { background: #fff; border-radius: var(--r); padding: 12px; box-shadow: var(--shadow); margin: 0 0 18px; overflow-x: auto; }
+.stars { color: var(--gold); letter-spacing: 1px; }
+
+/* --- страница входа ------------------------------------------------- */
+body.auth { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, #1c2e4a, #2b4468 60%, #3b5a86); }
+.auth-box { background: #fff; border-radius: 16px; padding: 30px 34px; width: min(380px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.auth-box h1 { margin: 10px 0 16px; }
+.auth-box .form { flex-direction: column; align-items: stretch; }
+.auth-box input { width: 100%; }
+.auth-logo { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: grid; place-items: center; font: 16px Georgia, serif; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .sidebar { position: fixed; left: -260px; z-index: 20; transition: left .2s; }
+  .sidebar.open { left: 0; box-shadow: 0 0 40px rgba(0,0,0,.4); }
+  .menu-btn { display: block; }
+  .who { display: none; }
+  .content { padding: 14px; }
+  .room { width: 76px; }
+  .columns { grid-template-columns: 1fr; }
+}
+@media print { .sidebar, .topline, .actions, .site-footer, form { display: none !important; } .content { padding: 0; } }
+.op-col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.checklist label { padding: 3px 0; }
+.op input { max-width: 170px; }

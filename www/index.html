@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гостиница «Невский берег» — бронирование номеров</title>
+<meta name="description" content="Гостиница в историческом центре Санкт-Петербурга. Онлайн-бронирование номеров по лучшей цене.">
+<link rel="stylesheet" href="/static/site.css">
+<script src="/static/site.js" defer></script>
+<script src="/static/index.js" defer></script>
+</head>
+<body>
+<header class="topbar" id="top">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/"><span class="brand-mark">НБ</span><span class="brand-name" data-info="hotel_name">Гостиница «Невский берег»</span></a>
+    <button class="burger" type="button" aria-label="Меню" data-toggle-nav>☰</button>
+    <nav class="mainnav" id="mainnav">
+      <a href="#rooms">Номера</a><a href="#reviews">Отзывы</a><a href="#news">Новости</a>
+      <a href="#faq">Вопросы</a><a href="#contacts">Контакты</a>
+      <a class="btn btn-ghost" href="/account.html" id="accountLink">Личный кабинет</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <p class="eyebrow"><span data-info="hotel_stars">4</span>★ · Санкт-Петербург · исторический центр</p>
+    <h1>Отдых на набережной Мойки</h1>
+    <p class="lead" data-info="hotel_about">Гостиница в пяти минутах от Невского проспекта.</p>
+    <form class="searchbox" id="searchForm" novalidate>
+      <label>Заезд<input type="date" name="check_in" required></label>
+      <label>Выезд<input type="date" name="check_out" required></label>
+      <label>Гостей
+        <select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label>Промокод<input type="text" name="promo" maxlength="20" placeholder="необязательно" autocomplete="off"></label>
+      <button class="btn btn-gold" type="submit">Найти номер</button>
+      <p class="form-error" data-error-for="search"></p>
+    </form>
+  </div>
+</section>
+
+<main>
+  <section class="section" id="results" hidden>
+    <div class="wrap">
+      <h2>Свободные номера</h2>
+      <p class="muted" id="resultsInfo"></p>
+      <div class="cards" id="resultsList"></div>
+    </div>
+  </section>
+
+  <section class="section" id="rooms">
+    <div class="wrap">
+      <h2>Номера и цены</h2>
+      <p class="muted">Завтрак «шведский стол» включён во все тарифы. Цена — за номер в сутки.</p>
+      <div class="cards" id="catalog"><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="about">
+    <div class="wrap stats">
+      <div><b>120</b><span>номеров четырёх категорий</span></div>
+      <div><b>24/7</b><span>служба приёма</span></div>
+      <div><b id="avgRating">—</b><span>средняя оценка гостей</span></div>
+      <div><b>5 мин</b><span>пешком до Невского проспекта</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="reviews">
+    <div class="wrap">
+      <h2>Отзывы гостей</h2>
+      <div class="reviews" id="reviewsList"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="news">
+    <div class="wrap">
+      <h2>Новости и акции</h2>
+      <div class="news" id="newsList"></div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap narrow">
+      <h2>Частые вопросы</h2>
+      <div id="faqList"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="contacts">
+    <div class="wrap grid2">
+      <div>
+        <h2>Контакты</h2>
+        <ul class="contacts">
+          <li><span>Адрес</span><b data-info="hotel_address"></b></li>
+          <li><span>Телефон</span><b data-info="hotel_phone"></b></li>
+          <li><span>E-mail</span><b data-info="hotel_email"></b></li>
+          <li><span>Заезд / выезд</span><b>с <span data-info="checkin_time"></span> / до <span data-info="checkout_time"></span></b></li>
+        </ul>
+        <form class="subscribe" id="subscribeForm" novalidate>
+          <label>Подписка на акции<input type="email" name="email" required placeholder="ваш e-mail"></label>
+          <button class="btn btn-dark" type="submit">Подписаться</button>
+        </form>
+      </div>
+      <form class="card form" id="contactForm" novalidate>
+        <h3>Напишите нам</h3>
+        <label>Имя<input name="name" required minlength="2" maxlength="100"></label>
+        <label>E-mail<input name="email" type="email" required maxlength="120"></label>
+        <label>Телефон<input name="phone" type="tel" maxlength="20" placeholder="+7…"></label>
+        <label>Тема<input name="subject" required minlength="3" maxlength="150"></label>
+        <label>Сообщение<textarea name="body" required minlength="10" maxlength="3000" rows="4"></textarea></label>
+        <button class="btn btn-gold" type="submit">Отправить</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <span>© 2026 <span data-info="hotel_name"></span></span>
+    <a href="/account.html">Найти бронирование</a>
+    <a href="/cgi-bin/login.py">Вход для сотрудников</a>
+  </div>
+</footer>
+
+<dialog class="dialog" id="bookDialog">
+  <form class="form" id="bookForm" novalidate>
+    <button class="dialog-close" type="button" data-close aria-label="Закрыть">×</button>
+    <h3>Бронирование: <span id="bookCategory"></span></h3>
+    <div class="summary" id="bookSummary"></div>
+    <input type="hidden" name="category_id"><input type="hidden" name="check_in"><input type="hidden" name="check_out">
+    <input type="hidden" name="guests"><input type="hidden" name="promo">
+    <fieldset><legend>Данные основного гостя (как в документе)</legend>
+      <div class="grid3">
+        <label>Фамилия<input name="last_name" required maxlength="60" autocomplete="family-name"></label>
+        <label>Имя<input name="first_name" required maxlength="60" autocomplete="given-name"></label>
+        <label>Отчество<input name="middle_name" maxlength="60" autocomplete="additional-name"></label>
+        <label>Дата рождения<input name="birth_date" type="date" required></label>
+        <label>Документ
+          <select name="doc_type"><option value="passport_rf">Паспорт РФ</option>
+            <option value="foreign_passport">Иностранный паспорт</option><option value="other">Иной документ</option></select>
+        </label>
+        <label>Серия и номер<input name="doc_number" required maxlength="20" placeholder="4010 123456"></label>
+        <label>Телефон<input name="phone" type="tel" required maxlength="20" placeholder="+79111234567" autocomplete="tel"></label>
+        <label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+      </div>
+      <label>Пожелания<textarea name="wishes" maxlength="500" rows="2" placeholder="Поздний заезд, номер для некурящих…"></textarea></label>
+      <label class="check"><input type="checkbox" name="agree" value="1" required> Согласен на обработку персональных данных</label>
+    </fieldset>
+    <p class="form-error" data-error-for="form"></p>
+    <button class="btn btn-gold btn-wide" type="submit">Забронировать</button>
+  </form>
+  <div class="done" id="bookDone" hidden>
+    <button class="dialog-close" type="button" data-close aria-label="Закрыть">×</button>
+    <div class="done-icon">✓</div>
+    <h3>Бронирование создано</h3>
+    <p>Номер брони: <b class="code" id="doneCode"></b></p>
+    <p class="muted">Сохраните номер — он нужен для управления бронью. Бронь подтверждается после оплаты первых суток (<b id="doneFirst"></b>) в течение 60 минут.</p>
+    <div class="actions">
+      <button class="btn btn-gold" type="button" id="payNow">Оплатить онлайн</button>
+      <a class="btn btn-ghost-dark" id="manageLink" href="/account.html">Управление бронью</a>
+    </div>
+    <p class="muted small">Демонстрационный платёжный шлюз: реквизиты карты не запрашиваются и не хранятся.</p>
+  </div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

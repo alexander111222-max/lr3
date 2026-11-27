@@ -1,0 +1,15 @@
+# Параметры postgresql.conf, изменённые для АИС «Гостиница»
+# (раздел CONNECTIONS AND AUTHENTICATION и журналирование)
+
+listen_addresses = 'localhost'        # СУБД и CGI-сервис на одном сервере; для удалённого
+                                      # администрирования из ЛВС: 'localhost,192.168.0.10'
+port = 5432
+max_connections = 100
+password_encryption = scram-sha-256   # хранение паролей ролей в виде SCRAM-хеша
+
+log_connections = on                  # аудит подключений (кто, откуда, к какой БД)
+log_disconnections = on
+log_line_prefix = '%m [%p] %q%u@%d %h '
+log_min_duration_statement = 500      # медленные запросы (мс)
+
+timezone = 'Europe/Moscow'            # расчётный час 12:00 и заезд 14:00 — по местному времени

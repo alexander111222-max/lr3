@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моё бронирование — Гостиница «Невский берег»</title>
+<link rel="stylesheet" href="/static/site.css">
+<script src="/static/site.js" defer></script>
+<script src="/static/account.js" defer></script>
+</head>
+<body class="page-account">
+<header class="topbar solid">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/"><span class="brand-mark">НБ</span><span class="brand-name" data-info="hotel_name">Гостиница «Невский берег»</span></a>
+    <nav class="mainnav"><a href="/#rooms">Номера</a><a href="/#contacts">Контакты</a></nav>
+  </div>
+</header>
+
+<main class="section">
+  <div class="wrap grid2 account">
+    <section class="card">
+      <h2>Найти бронирование</h2>
+      <form class="form" id="findForm" novalidate>
+        <label>Номер брони<input name="code" required minlength="8" maxlength="8" placeholder="например 3F9A12BC" autocomplete="off"></label>
+        <label>Телефон или e-mail, указанные при бронировании<input name="contact" required maxlength="120"></label>
+        <button class="btn btn-gold" type="submit">Найти</button>
+      </form>
+    </section>
+
+    <section class="card" id="accountBox">
+      <div id="guestAuth">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="login">Вход</button>
+          <button type="button" class="tab" data-tab="register">Регистрация</button>
+        </div>
+        <form class="form" id="loginForm" data-pane="login" novalidate>
+          <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+          <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn btn-dark" type="submit">Войти</button>
+          <p class="muted small">Демо-доступ: guest@example.com / Guest2026</p>
+        </form>
+        <form class="form" id="registerForm" data-pane="register" hidden novalidate>
+          <label>Имя и фамилия<input name="full_name" required minlength="2" maxlength="150"></label>
+          <label>E-mail<input name="email" type="email" required></label>
+          <label>Телефон<input name="phone" type="tel" placeholder="+7…"></label>
+          <label>Пароль (не менее 8 символов, буквы и цифры)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="btn btn-dark" type="submit">Создать учётную запись</button>
+        </form>
+      </div>
+      <div id="guestProfile" hidden>
+        <div class="profile-head">
+          <div><h2 id="profName"></h2><p class="muted" id="profMail"></p></div>
+          <button class="btn btn-ghost-dark" type="button" id="logoutBtn">Выйти</button>
+        </div>
+        <div class="loyalty"><span id="profLoyalty"></span><b id="profPoints"></b><small>баллов</small></div>
+        <h3>Мои бронирования</h3>
+        <div id="myBookings" class="list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section class="card booking-card" id="bookingCard" hidden>
+      <div class="booking-head">
+        <div><p class="eyebrow dark">Бронирование</p><h2 class="code" id="bCode"></h2></div>
+        <span class="status" id="bStatus"></span>
+      </div>
+      <div class="booking-grid" id="bInfo"></div>
+      <div class="actions" id="bActions">
+        <button class="btn btn-gold" type="button" id="bPay">Оплатить онлайн</button>
+        <button class="btn btn-danger" type="button" id="bCancel">Отменить бронь</button>
+      </div>
+      <p class="muted small" id="bHint"></p>
+      <form class="form review-form" id="reviewForm" hidden novalidate>
+        <h3>Оцените проживание</h3>
+        <div class="stars" id="stars" role="radiogroup" aria-label="Оценка">
+          <button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button>
+        </div>
+        <input type="hidden" name="rating" value="5">
+        <label>Заголовок<input name="title" required minlength="3" maxlength="120"></label>
+        <label>Отзыв<textarea name="body" required minlength="10" maxlength="2000" rows="4"></textarea></label>
+        <button class="btn btn-dark" type="submit">Отправить отзыв</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer class="footer"><div class="wrap footer-in"><span>© 2026 <span data-info="hotel_name"></span></span><a href="/">На главную</a></div></footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
