@@ -172,6 +172,10 @@ def page(title, body, user=None, msg=None, error=None, status_code=None, unread=
   <a href="/cgi-bin/{HOME.get(user["role"], "index.py")}" class="logo"><span class="logo-mark">НБ</span>
     <span>Невский берег<small>портал сотрудников</small></span></a>
   <nav>{groups}</nav>
+  <div class="sidebar-foot">
+    <a class="nav-item" href="notifications.py"><span class="ico">🔔</span>Уведомления{f" ({unread})" if unread else ""}</a>
+    <a class="nav-item logout-item" href="logout.py"><span class="ico">⎋</span>Выйти из системы</a>
+  </div>
 </aside>
 <div class="shell">
 <header class="topline">
@@ -179,7 +183,7 @@ def page(title, body, user=None, msg=None, error=None, status_code=None, unread=
   <h1>{esc(title)}</h1>
   <div class="user">{bell}<span class="avatar">{esc(initials)}</span>
     <span class="who">{esc(user["full_name"])}<small>{esc(labels.ROLE[user["role"]])}</small></span>
-    <a href="logout.py" class="logout" title="Выход">⎋</a></div>
+    <a href="logout.py" class="btn-logout" title="Завершить сеанс">⎋ Выйти</a></div>
 </header>
 <main class="content">
 {alert(msg, "ok")}{alert(error)}

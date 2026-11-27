@@ -76,7 +76,24 @@ const Booking = (() => {
   async function refreshAccount() {
     try { account = (await api('me')).account; } catch (e) { account = null; }
     const link = $('accountLink');
-    if (link) link.textContent = account ? account.full_name.split(' ')[0] + ' · кабинет' : 'Войти';
+    if (link) {
+      link.textContent = account ? account.full_name.split(' ')[0] + ' · кабинет' : 'Войти';
+      let out = $('logoutLink');
+      if (account && !out) {           // кнопка выхода в шапке для вошедшего гостя
+        out = document.createElement('button');
+        out.type = 'button';
+        out.id = 'logoutLink';
+        out.className = 'btn btn-ghost btn-out';
+        out.textContent = 'Выйти';
+        out.addEventListener('click', async () => {
+          await api('logout', {}, 'POST');
+          toast('Вы вышли из личного кабинета');
+          await refreshAccount();
+        });
+        link.after(out);
+      }
+      if (out) out.hidden = !account;
+    }
     return account;
   }
 

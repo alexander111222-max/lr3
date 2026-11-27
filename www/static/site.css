@@ -313,3 +313,4 @@ details p { margin: 10px 0 0; color: #4b5260; }
   .lb-nav { width: 40px; height: 40px; font-size: 30px; }
 }
 .pg-count { position: absolute; right: 12px; bottom: 12px; background: rgba(20,30,45,.7); color: #fff; padding: 5px 12px; border-radius: 999px; font: 600 13px var(--sans); }
+.btn-out { background: transparent; cursor: pointer; font: 600 15px var(--sans); }
