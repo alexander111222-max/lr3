@@ -33,8 +33,14 @@ ALTER TABLE guest ADD COLUMN citizenship char(2) REFERENCES country DEFAULT 'RU'
 CREATE TABLE amenity (
     amenity_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name       varchar(60) NOT NULL UNIQUE,
-    icon       varchar(30) NOT NULL DEFAULT 'check'
+    icon       varchar(30) NOT NULL DEFAULT 'check',
+    group_name varchar(30) NOT NULL DEFAULT 'Комфорт'
 );
+-- подробная карточка категории для сайта
+ALTER TABLE room_category ADD COLUMN long_description text;
+ALTER TABLE room_category ADD COLUMN bed_type  varchar(80);
+ALTER TABLE room_category ADD COLUMN view_type varchar(80);
+ALTER TABLE room_category ADD COLUMN floors_text varchar(40);
 CREATE TABLE category_amenity (
     category_id smallint NOT NULL REFERENCES room_category ON DELETE CASCADE,
     amenity_id  smallint NOT NULL REFERENCES amenity ON DELETE CASCADE,

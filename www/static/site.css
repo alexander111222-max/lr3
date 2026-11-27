@@ -198,3 +198,118 @@ details p { margin: 10px 0 0; color: #4b5260; }
 .profile-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .profile-form { background: var(--cream); border-radius: 12px; padding: 16px; margin: 12px 0 18px; }
 .actions.left { justify-content: flex-start; margin: 4px 0 0; }
+
+/* ===================== страница номера ===================== */
+.page-room { background: #fff; }
+.room-page { padding-top: 18px; padding-bottom: 40px; }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.crumbs a { color: var(--muted); }
+.room-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 16px; }
+.room-title h1 { font-size: 36px; margin: 0 0 6px; }
+.room-sub { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 14px; }
+.room-sub span + span::before { content: "·"; margin-right: 18px; color: #c3c7cf; }
+.rating-box { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); flex: none; }
+.rating-box b { background: var(--navy); color: #fff; font-size: 20px; padding: 8px 12px; border-radius: 12px 12px 12px 2px; }
+.rating-box span { font-size: 14px; max-width: 140px; }
+
+.photo-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; height: 460px; border-radius: 16px; overflow: hidden; }
+.photo-grid button { border: 0; padding: 0; cursor: zoom-in; position: relative; overflow: hidden; background: var(--cream); }
+.photo-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.photo-grid button:hover img { transform: scale(1.04); }
+.pg-main { height: 100%; }
+.pg-side { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; height: 100%; }
+.pg-more { position: absolute; inset: 0; background: rgba(20,30,45,.55); color: #fff; display: grid; place-items: center;
+  font: 600 15px var(--sans); }
+
+.room-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; margin-top: 28px; align-items: start; }
+.room-section { padding: 26px 0; border-top: 1px solid var(--line); }
+.room-section h2 { font-size: 26px; margin-bottom: 14px; }
+.room-desc { font-size: 17px; line-height: 1.7; color: #343b48; margin: 0; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-bottom: 26px; }
+.fact { display: flex; gap: 12px; align-items: center; background: var(--cream); border-radius: 12px; padding: 12px 14px; }
+.fact .fi { font-size: 24px; }
+.fact small { display: block; color: var(--muted); font-size: 12px; }
+.fact b { color: var(--navy); font-size: 14px; }
+.amen-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 32px; }
+.amen-group h3 { font-family: var(--sans); font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.amen-group ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.amen-group li { display: flex; gap: 10px; align-items: center; color: #343b48; }
+.ai { width: 26px; text-align: center; }
+.rules { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.rule { display: grid; grid-template-columns: 240px 1fr; gap: 16px; padding: 12px 16px; }
+.rule + .rule { border-top: 1px solid var(--line); }
+.rule b { color: var(--navy); font-weight: 600; }
+.reviews-summary { display: flex; gap: 32px; align-items: center; margin-bottom: 18px; }
+.rs-score { text-align: center; }
+.rs-score b { font: 48px var(--serif); color: var(--navy); display: block; }
+.rs-score .stars-ro { color: var(--gold); }
+.rs-bars { flex: 1; max-width: 420px; display: grid; gap: 6px; }
+.rs-row { display: grid; grid-template-columns: 36px 1fr 28px; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.bar { height: 8px; background: #eceae4; border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
+.room-reviews { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.rv-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.rv-head small { display: block; }
+.avatar-round { width: 38px; height: 38px; border-radius: 50%; background: var(--cream); display: grid; place-items: center; font-weight: 600; color: var(--navy); }
+.rv-score { margin-left: auto; background: var(--navy); color: #fff; border-radius: 8px; padding: 3px 9px; font-weight: 600; }
+
+.room-aside { position: sticky; top: 84px; }
+.book-card { border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); background: #fff; }
+.book-price b { font: 30px var(--serif); color: var(--navy); }
+.book-price small { color: var(--muted); }
+.book-card .form { margin-top: 14px; }
+.grid2-tight { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quote { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.q-row { display: flex; justify-content: space-between; padding: 4px 0; }
+.q-row.disc { color: var(--ok); }
+.q-row.total { font-size: 18px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+.q-row.total b { font: 24px var(--serif); color: var(--navy); }
+.book-perks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; color: var(--ok); font-size: 14px; }
+.other-rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.other { padding: 0; overflow: hidden; text-decoration: none; color: var(--ink); transition: transform .2s; }
+.other:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.other img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; }
+.other div { padding: 12px 16px; display: flex; flex-direction: column; }
+.other b { font: 19px var(--serif); color: var(--navy); }
+.other span { color: var(--muted); font-size: 14px; }
+
+/* полноэкранный просмотр фото */
+.lightbox { position: fixed; inset: 0; z-index: 200; background: rgba(10,14,22,.94); display: grid;
+  grid-template-columns: 70px 1fr 70px; grid-template-rows: 1fr auto; align-items: center; }
+.lb-figure { margin: 0; grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 82vh; }
+.lb-figure img { max-width: 100%; max-height: 74vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.lb-figure figcaption { color: #cfd6e2; font-size: 15px; }
+.lb-nav { background: rgba(255,255,255,.1); border: 0; color: #fff; font-size: 42px; width: 52px; height: 52px; border-radius: 50%;
+  cursor: pointer; justify-self: center; line-height: 1; }
+.lb-nav:hover { background: rgba(255,255,255,.22); }
+.lb-close { position: absolute; top: 14px; right: 20px; background: none; border: 0; color: #fff; font-size: 40px; cursor: pointer; }
+.lb-thumbs { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; padding: 0 16px 20px; overflow-x: auto; }
+.lb-thumbs button { border: 2px solid transparent; padding: 0; border-radius: 8px; overflow: hidden; width: 96px; height: 60px;
+  cursor: pointer; opacity: .55; background: none; flex: none; }
+.lb-thumbs button.on { border-color: var(--gold); opacity: 1; }
+.lb-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+
+/* карточки на главной: переход к номеру */
+.room-link { color: inherit; text-decoration: none; }
+.room-link:hover { color: var(--gold-2); }
+.gallery { cursor: pointer; }
+.badge-photos { position: absolute; top: 12px; left: 12px; background: rgba(28,46,74,.75); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+.btn-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.more-link { font-size: 13px; }
+
+@media (max-width: 960px) {
+  .room-layout { grid-template-columns: 1fr; }
+  .room-aside { position: static; order: -1; }
+  .photo-grid { height: 300px; grid-template-columns: 1fr; }
+  .pg-side { display: none; }
+  .facts, .amen-groups, .room-reviews, .other-rooms { grid-template-columns: 1fr 1fr; }
+  .rule { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (max-width: 560px) {
+  .facts, .amen-groups, .room-reviews, .other-rooms { grid-template-columns: 1fr; }
+  .room-title { flex-direction: column; }
+  .room-title h1 { font-size: 28px; }
+  .lightbox { grid-template-columns: 44px 1fr 44px; }
+  .lb-nav { width: 40px; height: 40px; font-size: 30px; }
+}
+.pg-count { position: absolute; right: 12px; bottom: 12px; background: rgba(20,30,45,.7); color: #fff; padding: 5px 12px; border-radius: 999px; font: 600 13px var(--sans); }

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Номер — Гостиница «Невский берег»</title>
+<link rel="stylesheet" href="/static/site.css">
+<script src="/static/site.js" defer></script>
+<script src="/static/booking.js" defer></script>
+<script src="/static/room.js" defer></script>
+</head>
+<body class="page-room">
+<header class="topbar solid">
+  <div class="wrap topbar-in">
+    <a class="brand" href="/"><span class="brand-mark">НБ</span><span class="brand-name" data-info="hotel_name">Гостиница «Невский берег»</span></a>
+    <nav class="mainnav" id="mainnav">
+      <a href="/#rooms">Номера</a><a href="/#reviews">Отзывы</a><a href="/#contacts">Контакты</a>
+      <a class="btn btn-ghost" href="/account.html" id="accountLink">Войти</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap room-page" id="roomPage">
+  <nav class="crumbs"><a href="/">Главная</a> / <a href="/#rooms">Номера</a> / <span id="crumbName">…</span></nav>
+  <div class="room-title">
+    <div>
+      <h1 id="roomName">Загрузка…</h1>
+      <div class="room-sub" id="roomSub"></div>
+    </div>
+    <a class="rating-box" href="#roomReviews" id="ratingBox" hidden><b id="ratingVal"></b><span id="ratingCnt"></span></a>
+  </div>
+
+  <section class="photo-grid" id="photoGrid" aria-label="Фотографии номера"></section>
+
+  <div class="room-layout">
+    <div class="room-main">
+      <section class="facts" id="facts"></section>
+
+      <section class="room-section">
+        <h2>Описание</h2>
+        <p class="room-desc" id="roomDesc"></p>
+      </section>
+
+      <section class="room-section">
+        <h2>Удобства в номере</h2>
+        <div class="amen-groups" id="amenities"></div>
+      </section>
+
+      <section class="room-section">
+        <h2>Правила проживания</h2>
+        <div class="rules" id="rules"></div>
+      </section>
+
+      <section class="room-section" id="roomReviews">
+        <h2>Отзывы гостей</h2>
+        <div class="reviews-summary" id="reviewsSummary"></div>
+        <div class="room-reviews" id="reviewsList"></div>
+      </section>
+    </div>
+
+    <aside class="room-aside">
+      <div class="book-card" id="bookCard">
+        <div class="book-price"><small>от</small> <b id="priceFrom"></b> <small>/ сутки</small></div>
+        <form class="form" id="checkForm" novalidate>
+          <div class="grid2-tight">
+            <label>Заезд<input type="date" name="check_in" required></label>
+            <label>Выезд<input type="date" name="check_out" required></label>
+          </div>
+          <label>Гостей<select name="guests"></select></label>
+          <label>Промокод<input name="promo" maxlength="20" placeholder="необязательно" autocomplete="off"></label>
+          <button class="btn btn-dark btn-wide" type="submit">Проверить наличие</button>
+        </form>
+        <div class="quote" id="quote" hidden></div>
+        <ul class="book-perks">
+          <li>✓ Завтрак включён</li><li>✓ Бесплатная отмена за 24 часа</li><li>✓ Оплата онлайн или при заселении</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="room-section">
+    <h2>Другие номера</h2>
+    <div class="other-rooms" id="others"></div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр фотографий">
+  <button class="lb-close" type="button" aria-label="Закрыть">×</button>
+  <button class="lb-nav lb-prev" type="button" aria-label="Предыдущее фото">‹</button>
+  <figure class="lb-figure"><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="lb-nav lb-next" type="button" aria-label="Следующее фото">›</button>
+  <div class="lb-thumbs" id="lbThumbs"></div>
+</div>
+
+<footer class="footer"><div class="wrap footer-in"><span>© 2026 <span data-info="hotel_name"></span></span><a href="/">На главную</a><a href="/account.html">Личный кабинет</a></div></footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

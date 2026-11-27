@@ -787,18 +787,24 @@ SELECT c.category_id, c.name, c.capacity, c.extra_beds, c.capacity + c.extra_bed
        c.description,
        (SELECT min(t.price_per_night) FROM tariff t
          WHERE t.category_id = c.category_id AND t.valid_to >= current_date) AS price_from,
-       (SELECT json_agg(json_build_object('name', a.name, 'icon', a.icon) ORDER BY a.name)
+       (SELECT json_agg(json_build_object('name', a.name, 'icon', a.icon, 'group', a.group_name)
+                        ORDER BY a.group_name, a.name)
           FROM category_amenity ca JOIN amenity a USING (amenity_id) WHERE ca.category_id = c.category_id) AS amenities,
        (SELECT json_agg(json_build_object('url', p.url, 'caption', p.caption) ORDER BY p.sort_order)
           FROM category_photo p WHERE p.category_id = c.category_id) AS photos,
        (SELECT round(avg(r.rating), 1) FROM review r JOIN booking b USING (booking_id) JOIN room rm USING (room_id)
          WHERE rm.category_id = c.category_id AND r.status = 'published') AS rating,
-       cp.name AS policy_name, cp.description AS policy_text
+       cp.name AS policy_name, cp.description AS policy_text,
+       c.long_description, c.bed_type, c.view_type, c.floors_text,
+       (SELECT count(*) FROM review r JOIN booking b USING (booking_id) JOIN room rm USING (room_id)
+         WHERE rm.category_id = c.category_id AND r.status = 'published')::int AS reviews_count,
+       (SELECT count(*) FROM room rm WHERE rm.category_id = c.category_id AND rm.is_sellable)::int AS rooms_count
   FROM room_category c LEFT JOIN cancellation_policy cp USING (policy_id);
 
 CREATE OR REPLACE VIEW v_public_reviews AS
 SELECT r.review_id, r.rating, r.title, r.body, r.created_at::date AS created, r.reply,
-       g.first_name || ' ' || left(g.last_name, 1) || '.' AS author, c.name AS category_name
+       g.first_name || ' ' || left(g.last_name, 1) || '.' AS author, c.name AS category_name,
+       c.category_id, b.check_out - b.check_in AS nights
   FROM review r JOIN booking b USING (booking_id) JOIN guest g USING (guest_id)
   JOIN room rm USING (room_id) JOIN room_category c ON c.category_id = rm.category_id
  WHERE r.status = 'published';

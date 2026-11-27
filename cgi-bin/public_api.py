@@ -24,7 +24,7 @@ from app.cgi_io import BadRequest, Request, json_response
 from app.validate import ValidationError, Validator
 
 COOKIE = "GUESTSID"
-GET_ACTIONS = {"info", "catalog", "reviews", "news", "faq", "me", "my_bookings", "search", "booking"}
+GET_ACTIONS = {"info", "catalog", "category", "reviews", "news", "faq", "me", "my_bookings", "search", "booking"}
 POST_ACTIONS = {"book", "pay", "cancel", "review", "contact", "subscribe", "register", "login", "logout", "profile"}
 AUTH_ACTIONS = {"book", "pay", "cancel", "review", "booking", "my_bookings", "profile"}
 
@@ -68,6 +68,19 @@ def handle(req, conn, token):
         return {"info": info, "today": today}
     if action == "catalog":
         return {"categories": db.rows(conn, "SELECT * FROM v_public_catalog ORDER BY category_id")}
+    if action == "category":
+        cid = v.integer("id", "Категория", min_value=1, max_value=1000)
+        v.done()
+        cat = db.one(conn, "SELECT * FROM v_public_catalog WHERE category_id = %s", (cid,))
+        if cat is None:
+            raise db.UserError("Категория номера не найдена")
+        reviews = db.rows(conn, "SELECT * FROM v_public_reviews WHERE category_id = %s ORDER BY created DESC LIMIT 20", (cid,))
+        dist = {str(i): 0 for i in range(1, 6)}
+        for r in db.rows(conn, "SELECT rating, count(*) AS n FROM v_public_reviews WHERE category_id = %s GROUP BY rating", (cid,)):
+            dist[str(r["rating"])] = r["n"]
+        others = db.rows(conn, "SELECT category_id, name, price_from, photos FROM v_public_catalog "
+                               "WHERE category_id <> %s ORDER BY category_id", (cid,))
+        return {"category": cat, "reviews": reviews, "distribution": dist, "others": others}
     if action == "reviews":
         rows = db.rows(conn, "SELECT * FROM v_public_reviews ORDER BY created DESC LIMIT 30")
         avg = round(sum(r["rating"] for r in rows) / len(rows), 1) if rows else None

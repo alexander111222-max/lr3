@@ -249,6 +249,17 @@ class E2E(unittest.TestCase):
         code, d = call("catalog")
         self.assertEqual(len(d["categories"]), 4)
         self.assertTrue(d["categories"][0]["photos"])
+        # подробная страница номера
+        self.assertIn("photoGrid", anon.req("/room.html?id=4")[2])
+        code, d = call("category", id=4)
+        self.assertEqual(code, 200)
+        self.assertEqual(len(d["category"]["photos"]), 5)
+        self.assertTrue(d["category"]["long_description"])
+        self.assertTrue({a["group"] for a in d["category"]["amenities"]})
+        self.assertEqual(len(d["others"]), 3)
+        self.assertEqual(sum(d["distribution"].values()), d["category"]["reviews_count"])
+        self.assertEqual(call("category", id=999)[0], 409)
+        self.assertEqual(call("category", id="x")[0], 422)
         t = date.today()
         ci, co = t + timedelta(4), t + timedelta(6)
         # поиск доступен без входа

@@ -50,10 +50,59 @@ def lounge(wall, floor, cover, accent, k):
             f'<circle cx="520" cy="145" r="30" fill="{accent}" opacity=".5"/>')
 
 
+def bathroom(wall, floor, cover, accent, k):
+    tub = (f'<rect x="420" y="270" width="{300 * k}" height="100" rx="40" fill="#fff" stroke="#d7dde3" stroke-width="4"/>'
+           f'<rect x="440" y="282" width="{260 * k}" height="30" rx="14" fill="#cfe6f3"/>'
+           f'<rect x="690" y="200" width="10" height="80" fill="#b9c2cb"/><circle cx="695" cy="198" r="12" fill="#b9c2cb"/>'
+           if k > 1.1 else
+           f'<rect x="470" y="90" width="230" height="290" fill="#e8f2f7" stroke="#c7d3db" stroke-width="5" opacity=".9"/>'
+           f'<circle cx="585" cy="125" r="22" fill="#b9c2cb"/>'
+           + "".join(f'<line x1="{570 + i * 8}" y1="150" x2="{560 + i * 10}" y2="260" stroke="#9fc4dc" stroke-width="2"/>'
+                     for i in range(5)))
+    tiles = "".join(f'<line x1="0" y1="{y}" x2="800" y2="{y}" stroke="#ffffff" stroke-width="2" opacity=".6"/>'
+                    for y in range(40, 370, 40))
+    return (f'<rect width="800" height="500" fill="#e9eef1"/>{tiles}'
+            f'<rect y="370" width="800" height="130" fill="#c9ced3"/>'
+            f'<rect x="80" y="230" width="260" height="140" rx="8" fill="{floor}"/>'
+            f'<ellipse cx="210" cy="232" rx="90" ry="18" fill="#fff" stroke="#d7dde3" stroke-width="3"/>'
+            f'<rect x="200" y="196" width="8" height="30" fill="#b9c2cb"/>'
+            f'<rect x="110" y="60" width="200" height="140" rx="10" fill="#dbe9f1" stroke="{accent}" stroke-width="6"/>'
+            f'<rect x="110" y="250" width="40" height="70" rx="6" fill="{cover}" opacity=".85"/>'
+            f'<rect x="355" y="230" width="34" height="110" rx="6" fill="#fff" stroke="#d7dde3"/>' + tub)
+
+
+def view(wall, floor, cover, accent, k):
+    return (f'<rect width="800" height="500" fill="{wall}"/>'
+            f'<rect x="90" y="40" width="620" height="360" fill="#9cc3e0"/>'
+            f'<rect x="90" y="250" width="620" height="150" fill="#5f8fb4"/>'
+            f'<path d="M90 250 l60 -70 l40 30 l50 -90 l40 50 l30 -30 l60 60 l40 -40 l50 70 l60 -110 l50 100 l40 -30 l50 60 l50 -20 v20 z" fill="#d4c3a5"/>'
+            f'<g fill="#e9dcc3">' + "".join(f'<rect x="{x}" y="200" width="8" height="12"/>' for x in range(130, 700, 34)) + '</g>'
+            f'<g stroke="#e8f1f8" stroke-width="3" opacity=".7">' + "".join(
+                f'<line x1="{x}" y1="{y}" x2="{x + 50}" y2="{y}"/>' for x in range(110, 690, 120) for y in (290, 330, 370)) + '</g>'
+            f'<rect x="90" y="40" width="620" height="360" fill="none" stroke="#fff" stroke-width="16"/>'
+            f'<line x1="400" y1="40" x2="400" y2="400" stroke="#fff" stroke-width="10"/>'
+            f'<path d="M60 30 q40 200 0 400 h60 q-30 -200 0 -400 z" fill="{cover}" opacity=".85"/>'
+            f'<path d="M740 30 q-40 200 0 400 h-60 q30 -200 0 -400 z" fill="{cover}" opacity=".85"/>'
+            f'<rect y="430" width="800" height="70" fill="{floor}"/>')
+
+
+def desk(wall, floor, cover, accent, k):
+    return (f'<rect width="800" height="500" fill="{wall}"/><rect y="380" width="800" height="120" fill="{floor}"/>'
+            f'<rect x="200" y="250" width="400" height="20" rx="4" fill="{floor}" stroke="#00000022"/>'
+            f'<rect x="220" y="270" width="12" height="120" fill="#5b4636"/><rect x="568" y="270" width="12" height="120" fill="#5b4636"/>'
+            f'<rect x="330" y="180" width="150" height="70" rx="6" fill="#333c48"/><rect x="340" y="188" width="130" height="54" fill="#6f8db0"/>'
+            f'<rect x="530" y="200" width="6" height="50" fill="#444"/><path d="M505 200 h56 l-10 -35 h-36 z" fill="#fff3c9"/>'
+            f'<rect x="250" y="226" width="50" height="24" rx="3" fill="#f4f1ea"/>'
+            f'<path d="M340 300 h120 v20 h-120 z" fill="{cover}"/><rect x="350" y="320" width="100" height="80" rx="10" fill="{cover}" opacity=".9"/>'
+            f'<rect x="560" y="70" width="170" height="130" fill="#fff" stroke="{accent}" stroke-width="6"/>'
+            f'<circle cx="645" cy="135" r="36" fill="{accent}" opacity=".45"/>'
+            f'<rect x="80" y="60" width="90" height="320" rx="6" fill="{cover}" opacity=".35"/>')
+
+
 def main():
     (OUT / "rooms").mkdir(parents=True, exist_ok=True)
     for slug, (wall, floor, cover, accent, k) in CATS.items():
-        for n, fn in ((1, bedroom), (2, lounge)):
+        for n, fn in ((1, bedroom), (2, lounge), (3, bathroom), (4, view), (5, desk)):
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img">'
                    f'<title>{slug}</title>{fn(wall, floor, cover, accent, k)}</svg>')
             (OUT / "rooms" / f"{slug}-{n}.svg").write_text(svg, encoding="utf-8")
