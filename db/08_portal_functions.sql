@@ -497,6 +497,54 @@ BEGIN
 END
 $$;
 
+-- Изменение профиля гостя. Смена e-mail или пароля требует текущий пароль;
+-- телефон и e-mail синхронизируются с карточкой гостя, о смене e-mail уведомляется старый адрес.
+CREATE OR REPLACE FUNCTION fn_account_update(p_token text, p_full_name text, p_phone text, p_email text,
+                                             p_current_password text, p_new_password text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = hotel, public AS $$
+DECLARE
+    a guest_account := fn_account_from_token(p_token);
+    v_email text := lower(trim(p_email));
+    v_email_changed boolean;
+BEGIN
+    IF a.account_id IS NULL THEN RAISE 'Войдите в личный кабинет'; END IF;
+    v_email_changed := v_email IS DISTINCT FROM a.email;
+    IF (v_email_changed OR p_new_password IS NOT NULL)
+       AND (p_current_password IS NULL OR a.password_hash <> crypt(p_current_password, a.password_hash)) THEN
+        RAISE 'Для смены e-mail или пароля введите верный текущий пароль';
+    END IF;
+    IF p_new_password IS NOT NULL
+       AND (length(p_new_password) < 8 OR p_new_password !~ '[0-9]' OR p_new_password !~ '[A-Za-zА-Яа-я]') THEN
+        RAISE 'Новый пароль: не менее 8 символов, буквы и цифры';
+    END IF;
+    IF v_email_changed AND EXISTS (SELECT 1 FROM guest_account WHERE email = v_email AND account_id <> a.account_id) THEN
+        RAISE 'Пользователь с таким e-mail уже зарегистрирован';
+    END IF;
+
+    UPDATE guest_account
+       SET full_name = p_full_name, phone = nullif(p_phone, ''), email = v_email,
+           password_hash = CASE WHEN p_new_password IS NULL THEN password_hash
+                                ELSE crypt(p_new_password, gen_salt('bf', 8)) END
+     WHERE account_id = a.account_id;
+    -- контакты в карточке гостя (используются службой приёма)
+    UPDATE guest SET phone = coalesce(nullif(p_phone, ''), phone), email = v_email
+     WHERE guest_id = a.guest_id AND NOT is_anonymized;
+
+    IF v_email_changed THEN
+        PERFORM _mail(a.email, 'E-mail учётной записи изменён',
+                      'Адрес входа в личный кабинет изменён на ' || v_email || '. Если это были не вы — свяжитесь с гостиницей.');
+        PERFORM _mail(v_email, 'Новый e-mail подтверждён', 'Теперь вы входите в личный кабинет с этим адресом.');
+    END IF;
+    IF p_new_password IS NOT NULL THEN
+        -- после смены пароля завершаются все другие сеансы
+        DELETE FROM guest_session WHERE account_id = a.account_id
+           AND token_hash <> encode(digest(p_token, 'sha256'), 'hex');
+        PERFORM _mail(v_email, 'Пароль изменён', 'Пароль от личного кабинета изменён.');
+    END IF;
+END
+$$;
+
 CREATE OR REPLACE FUNCTION fn_account_logout(p_token text) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = hotel, public AS $$
     DELETE FROM guest_session WHERE token_hash = encode(digest(p_token, 'sha256'), 'hex')

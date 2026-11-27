@@ -5,7 +5,7 @@
 GET  ?action=info | catalog | reviews | news | faq | me | my_bookings
 GET  ?action=search&check_in=&check_out=&guests=[&promo=]
 GET  ?action=booking&code=
-POST action=book | pay | cancel | review | contact | subscribe | register | login | logout
+POST action=book | pay | cancel | review | profile | contact | subscribe | register | login | logout
 Сеанс гостя — cookie GUESTSID (HttpOnly, SameSite=Lax).
 Бронирование, оплата, отмена, отзыв и просмотр брони доступны только вошедшему гостю
 и только для его собственных броней (проверяется также хранимыми функциями СУБД).
@@ -25,8 +25,8 @@ from app.validate import ValidationError, Validator
 
 COOKIE = "GUESTSID"
 GET_ACTIONS = {"info", "catalog", "reviews", "news", "faq", "me", "my_bookings", "search", "booking"}
-POST_ACTIONS = {"book", "pay", "cancel", "review", "contact", "subscribe", "register", "login", "logout"}
-AUTH_ACTIONS = {"book", "pay", "cancel", "review", "booking", "my_bookings"}
+POST_ACTIONS = {"book", "pay", "cancel", "review", "contact", "subscribe", "register", "login", "logout", "profile"}
+AUTH_ACTIONS = {"book", "pay", "cancel", "review", "booking", "my_bookings", "profile"}
 
 
 class AuthRequired(Exception):
@@ -171,6 +171,18 @@ def handle(req, conn, token):
         if not r["t"]:
             raise db.UserError("Неверный e-mail или пароль")
         return {"message": "Вы вошли в личный кабинет"}, "200 OK", r["t"]
+
+    if action == "profile":
+        name = v.string("full_name", "Фамилия и имя", max_len=150, min_len=2)
+        phone = v.phone("phone", required=False)
+        email = v.email("email", required=True)
+        current = v.string("current_password", "Текущий пароль", required=False, max_len=100)
+        new_pwd = v.string("new_password", "Новый пароль", required=False, max_len=100, min_len=8)
+        if new_pwd:
+            v.check(new_pwd == req.get("new_password2"), "new_password2", "Пароли не совпадают")
+        v.done()
+        db.call(conn, "SELECT fn_account_update(%s, %s, %s, %s, %s, %s)", (token, name, phone, email, current, new_pwd))
+        return {"message": "Данные профиля сохранены" + (", пароль изменён" if new_pwd else "")}
 
     if action == "logout":
         if token:

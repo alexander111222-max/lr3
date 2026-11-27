@@ -82,6 +82,7 @@ GRANT EXECUTE ON FUNCTION
     fn_account_register(text, text, text, text),
     fn_account_login(text, text, inet),
     fn_account_logout(text),
+    fn_account_update(text, text, text, text, text, text),
     fn_account_me(text),
     fn_account_bookings(text),
     fn_review_add(text, text, text, smallint, text, text),

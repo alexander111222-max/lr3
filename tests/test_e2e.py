@@ -276,6 +276,27 @@ class E2E(unittest.TestCase):
         code, d = ucall("register", {"email": email, "password": "Passw0rd1", "full_name": "Сайтов Олег",
                                      "phone": "+79007770011"})
         self.assertEqual(code, 201, d)
+        # профиль: телефон и имя меняются без пароля; e-mail и пароль — только с текущим паролем
+        prof = {"full_name": "Сайтов Олег Петрович", "phone": "8 (900) 777-00-22", "email": email}
+        self.assertEqual(ucall("profile", prof)[0], 200)
+        self.assertEqual(ucall("me")[1]["account"]["phone"], "+79007770022")
+        new_email = "new." + email
+        code, d = ucall("profile", {**prof, "email": new_email})
+        self.assertEqual(code, 409)
+        self.assertIn("текущий пароль", d["error"])
+        self.assertEqual(ucall("profile", {**prof, "email": new_email, "current_password": "WrongPass1"})[0], 409)
+        self.assertEqual(ucall("profile", {**prof, "new_password": "NewPassw0rd", "new_password2": "Other1234",
+                                           "current_password": "Passw0rd1"})[0], 422)
+        code, d = ucall("profile", {**prof, "email": new_email, "current_password": "Passw0rd1",
+                                    "new_password": "NewPassw0rd", "new_password2": "NewPassw0rd"})
+        self.assertEqual(code, 200, d)
+        self.assertEqual(ucall("me")[1]["account"]["email"], new_email)
+        self.assertEqual(ocall_login := Client(self.base).req(api, {"action": "login", "email": email,
+                                                                    "password": "Passw0rd1"})[0], 409)
+        self.assertEqual(Client(self.base).req(api, {"action": "login", "email": new_email,
+                                                     "password": "NewPassw0rd"})[0], 200)
+        self.assertEqual(ucall("profile", {**prof, "email": "guest@example.com",
+                                           "current_password": "NewPassw0rd"})[0], 409)   # e-mail занят
         code, d = ucall("book", {**base, "phone": "123", "agree": ""})
         self.assertEqual(code, 422)
         self.assertIn("phone", d["fields"])

@@ -194,3 +194,7 @@ details p { margin: 10px 0 0; color: #4b5260; }
 .auth-card { max-width: 520px; margin: 0 auto; }
 .booking-grid.two { grid-template-columns: 1fr 1fr; }
 .list-item.active { border-color: var(--gold); background: #fffaf0; }
+
+.profile-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.profile-form { background: var(--cream); border-radius: 12px; padding: 16px; margin: 12px 0 18px; }
+.actions.left { justify-content: flex-start; margin: 4px 0 0; }

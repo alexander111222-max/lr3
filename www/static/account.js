@@ -3,6 +3,20 @@
 'use strict';
 
 let current = null;   // номер выбранной брони
+let me = null;        // данные учётной записи
+
+function openProfileForm(open) {
+  const f = document.getElementById('profileForm');
+  f.hidden = !open;
+  document.getElementById('editBtn').hidden = open;
+  if (!open || !me) return;
+  clearErrors(f);
+  f.reset();
+  f.full_name.value = me.full_name;
+  f.phone.value = me.phone || '';
+  f.email.value = me.email;
+  f.full_name.focus();
+}
 
 async function showBooking(code) {
   const { booking: b } = await api('booking', { code });
@@ -35,6 +49,7 @@ async function loadAccount() {
   const { account } = await api('me');
   document.getElementById('guestAuth').hidden = !!account;
   document.getElementById('guestArea').hidden = !account;
+  me = account;
   if (!account) return null;
   document.getElementById('profName').textContent = account.full_name;
   document.getElementById('profMail').textContent = account.email;
@@ -78,6 +93,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!validate(rf, f => (/\d/.test(f.password.value) && /[A-Za-zА-Яа-я]/.test(f.password.value)) ? {} : { password: 'Нужны буквы и цифры' })) return;
     submitting(rf, async () => { const r = await api('register', formData(rf), 'POST'); toast(r.message); rf.reset(); await afterLogin(); });
   });
+  // редактирование профиля
+  const pf = document.getElementById('profileForm');
+  document.getElementById('editBtn').addEventListener('click', () => openProfileForm(true));
+  document.getElementById('editCancel').addEventListener('click', () => openProfileForm(false));
+  pf.addEventListener('submit', e => {
+    e.preventDefault();
+    const ok = validate(pf, f => {
+      const errs = {};
+      const emailChanged = f.email.value.trim().toLowerCase() !== me.email;
+      const np = f.new_password.value;
+      if (np && !(/\d/.test(np) && /[A-Za-zА-Яа-я]/.test(np))) errs.new_password = 'Нужны буквы и цифры';
+      if (np && np !== f.new_password2.value) errs.new_password2 = 'Пароли не совпадают';
+      if ((emailChanged || np) && !f.current_password.value) errs.current_password = 'Введите текущий пароль';
+      return errs;
+    });
+    if (!ok) return;
+    submitting(pf, async () => {
+      const r = await api('profile', formData(pf), 'POST');
+      toast(r.message);
+      openProfileForm(false);
+      await loadAccount();
+    });
+  });
+
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     await api('logout', {}, 'POST');
     current = null;
