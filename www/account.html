@@ -32,6 +32,7 @@
         <p class="form-error" data-error-for="form"></p>
         <button class="btn btn-dark" type="submit">Войти</button>
         <p class="muted small">Демо-доступ: guest@example.com / Guest2026</p>
+        <p class="muted small">Вы сотрудник гостиницы? <a href="/cgi-bin/login.py">Вход для персонала</a></p>
       </form>
       <form class="form" id="registerForm" data-pane="register" hidden novalidate>
         <label>Фамилия и имя<input name="full_name" required minlength="2" maxlength="150" autocomplete="name"></label>
@@ -104,7 +105,7 @@
     </div>
   </div>
 </main>
-<footer class="footer"><div class="wrap footer-in"><span>© 2026 <span data-info="hotel_name"></span></span><a href="/">На главную</a></div></footer>
+<footer class="footer"><div class="wrap footer-in"><span>© 2026 <span data-info="hotel_name"></span></span><a href="/">На главную</a><a href="/cgi-bin/login.py">Вход для сотрудников</a></div></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 </body>
 </html>
