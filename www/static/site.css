@@ -185,3 +185,8 @@ details p { margin: 10px 0 0; color: #4b5260; }
   .searchbox, .booking-grid, .grid3 { grid-template-columns: 1fr; }
   .cards { grid-template-columns: 1fr; }
 }
+.done-icon.paid { animation: pop .4s ease-out; box-shadow: 0 0 0 8px rgba(46,125,79,.15); }
+@keyframes pop { 50% { transform: scale(1.18); } }
+
+/* атрибут hidden всегда скрывает элемент, даже если у класса задан display */
+[hidden] { display: none !important; }

@@ -24,6 +24,10 @@ async function api(action, params = {}, method = 'GET') {
 function toast(text, isError = false) {
   const box = document.getElementById('toasts');
   if (!box) return alert(text);
+  // модальный dialog находится в «верхнем слое» — переносим уведомления внутрь него, иначе их не видно
+  const dlg = document.querySelector('dialog[open]');
+  const host = dlg || document.body;
+  if (box.parentNode !== host) host.appendChild(box);
   const t = document.createElement('div');
   t.className = 'toast' + (isError ? ' err' : '');
   t.textContent = text;

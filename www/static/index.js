@@ -164,7 +164,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const done = document.getElementById('bookDone');
       done.hidden = false;
       document.getElementById('doneCode').textContent = b.public_code;
-      document.getElementById('doneFirst').textContent = money(b.first_night);
+      done.querySelector('h3').textContent = 'Бронирование создано';
+      done.querySelector('.done-icon').classList.remove('paid');
+      document.getElementById('doneInfo').innerHTML =
+        `Сохраните номер — он нужен для управления бронью. Бронь подтверждается после оплаты первых суток ` +
+        `(<b>${money(b.first_night)}</b>) в течение 60 минут. Сумма к оплате онлайн: <b>${money(b.total)}</b>.`;
+      const payBtn = document.getElementById('payNow');
+      payBtn.disabled = false;
+      payBtn.textContent = 'Оплатить онлайн';
       document.getElementById('manageLink').href = '/account.html?code=' + b.public_code;
       done.dataset.code = b.public_code;
       done.dataset.contact = bf.email.value.trim();
@@ -175,11 +182,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('payNow').addEventListener('click', async e => {
     const done = document.getElementById('bookDone');
     e.target.disabled = true;
+    e.target.textContent = 'Проводим оплату…';
     try {
       const r = await api('pay', { code: done.dataset.code, contact: done.dataset.contact }, 'POST');
-      toast(r.message);
+      const { booking: b } = await api('booking', { code: done.dataset.code, contact: done.dataset.contact });
+      done.querySelector('h3').textContent = 'Бронирование подтверждено';
+      document.getElementById('doneInfo').innerHTML =
+        `Оплачено <b>${money(r.amount)}</b>. Статус брони: <b>${esc(b.status_ru)}</b>.<br>` +
+        `Ждём вас ${fmtDate(b.check_in)} после ${esc(document.querySelector('[data-info=checkin_time]')?.textContent || '14:00')}. ` +
+        `Подтверждение отправлено на ${esc(done.dataset.contact)}.`;
+      done.querySelector('.done-icon').classList.add('paid');
       e.target.textContent = 'Оплачено ✓';
-    } catch (err) { toast(err.error, true); e.target.disabled = false; }
+      toast(r.message);
+    } catch (err) {
+      toast(err.error, true);
+      e.target.textContent = 'Оплатить онлайн';
+      e.target.disabled = false;
+    }
   });
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById('bookDialog').close()));
 
