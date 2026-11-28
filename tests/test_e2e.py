@@ -355,7 +355,15 @@ class E2E(unittest.TestCase):
         code, d = ucall("booking", code=pc)
         self.assertEqual(d["booking"]["status"], "confirmed")
         self.assertEqual(float(d["booking"]["balance"]), 0.0)
-        self.assertEqual(ucall("cancel", {"code": pc})[0], 200)
+        paid = float(d["booking"]["paid"])
+        code, d = ucall("cancel", {"code": pc})
+        self.assertEqual(code, 200, d)
+        # оплата онлайн возвращается автоматически (за вычетом удержания по БП-7)
+        self.assertAlmostEqual(float(d["refunded"]) + float(d["penalty"]), paid, places=2)
+        self.assertIn("Возвращено", d["message"])
+        b = ucall("booking", code=pc)[1]["booking"]
+        self.assertEqual((b["status"], float(b["balance"])), ("cancelled", 0.0))
+        self.assertAlmostEqual(float(b["refunded"]), float(d["refunded"]), places=2)
         # демо-гость: вход, список броней, отзыв по завершённому проживанию
         self.assertEqual(ocall("login", {"email": "guest@example.com", "password": "bad"})[0], 409)
         code, d = ocall("me")

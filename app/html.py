@@ -47,6 +47,13 @@ def esc(v):
     return "" if v is None else escape(str(v), quote=True)
 
 
+def rub(v):
+    """Сумма для текстовых сообщений: «11 050 ₽», «1 234,50 ₽» (неразрывные пробелы)."""
+    d = Decimal(v or 0)
+    s = f"{d:,.0f}" if d == d.to_integral_value() else f"{d:,.2f}"
+    return s.replace(",", " ").replace(".", ",") + " ₽"
+
+
 def money(v):
     if v is None:
         return ""
@@ -88,7 +95,8 @@ def table(headers, rows, cls="data", empty="Нет данных"):
     # data-label — подпись столбца для карточного вида таблицы на телефоне
     body = "".join("<tr>" + "".join(f'<td data-label="{esc(h)}">{c}</td>' for h, c in zip(headers, r)) + "</tr>"
                    for r in rows)
-    return f'<table class="{cls}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    # обёртка с горизонтальной прокруткой: широкая таблица не растягивает страницу
+    return f'<div class="table-wrap"><table class="{cls}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def kpis(items):

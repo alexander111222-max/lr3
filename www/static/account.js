@@ -33,6 +33,7 @@ async function showBooking(code) {
     ['Заезд', fmtDate(b.check_in)], ['Выезд', fmtDate(b.check_out)],
     ['Ночей / гостей', `${b.nights} / ${b.guests_count}`], ['Сумма', money(b.total)],
     ['Оплачено', money(b.paid)], ['К оплате', money(Math.max(b.balance, 0))],
+    ...(Number(b.refunded) > 0 ? [['Возвращено', money(b.refunded)]] : []),
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   document.getElementById('bPay').hidden = !b.can_pay;
   document.getElementById('bCancel').hidden = !b.can_cancel;

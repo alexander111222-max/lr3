@@ -23,15 +23,15 @@ def do_action(ctx, booking_id, action):
         method = v.choice("method", "Способ оплаты", labels.PAYMENT_METHOD)
         v.done()
         db.call(ctx.conn, "SELECT fn_payment_register(%s, %s, %s, %s)", (booking_id, amount, method, emp))
-        return f"Платёж {amount} руб. принят"
+        return f"Платёж {html.rub(amount)} принят"
     if action == "refund":
         method = v.choice("method", "Способ возврата", labels.PAYMENT_METHOD)
         v.done()
         r = db.call(ctx.conn, "SELECT fn_payment_refund(%s, %s, %s) AS s", (booking_id, method, emp))
-        return f"Возвращено гостю {r['s']} руб."
+        return f"Возвращено гостю {html.rub(r['s'])}"
     if action == "cancel":
         r = db.call(ctx.conn, "SELECT fn_booking_cancel(%s, %s) AS p", (booking_id, emp))
-        return "Бронь отменена" + (f", удержано {r['p']} руб. (БП-7)" if r["p"] else " без удержания")
+        return "Бронь отменена" + (f", удержано {html.rub(r['p'])} (БП-7)" if r["p"] else " без удержания")
     if action == "checkin":
         db.call(ctx.conn, "SELECT fn_check_in(%s, %s)", (booking_id, emp))
         return "Гость заселён"

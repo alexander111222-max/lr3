@@ -129,9 +129,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!ok) return;
     const params = formData(sf);
     submitting(sf, async () => {
-      const data = await api('search', params);
-      lastSearch = { data, params };
-      renderResults(data, params);
+      try {
+        const data = await api('search', params);
+        lastSearch = { data, params };
+        renderResults(data, params);
+      } catch (err) {
+        // результаты прошлого поиска не должны оставаться на экране после ошибки
+        document.getElementById('results').hidden = true;
+        lastSearch = null;
+        throw err;
+      }
     });
   });
 

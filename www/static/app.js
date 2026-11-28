@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t.tBodies[0] && t.tBodies[0].rows.length > 12) {
       const inp = document.createElement('input');
       inp.type = 'search'; inp.placeholder = 'Быстрый поиск в таблице…'; inp.className = 'table-filter';
-      t.before(inp);
+      (t.closest('.table-wrap') || t).before(inp);
       inp.addEventListener('input', () => {
         const q = inp.value.toLowerCase();
         for (const r of t.tBodies[0].rows) r.hidden = q && !r.textContent.toLowerCase().includes(q);

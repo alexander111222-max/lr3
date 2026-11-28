@@ -110,7 +110,7 @@
 
 | Файл | Что делает |
 |---|---|
-| `public_api.py` | API сайта для гостей, роль БД `hotel_public`. GET: `info`, `catalog`, `category`, `search`, `reviews`, `news`, `faq`, `me`, `my_bookings`, `booking`. POST: `register`, `login`, `logout`, `profile`, `book`, `pay`, `cancel`, `review`, `contact`, `subscribe`. **Бронь, оплата и отмена только после входа** (иначе 401) и только по своим броням. Ошибки полей — 422 со списком полей |
+| `public_api.py` | API сайта для гостей, роль БД `hotel_public`. GET: `info`, `catalog`, `category`, `search`, `reviews`, `news`, `faq`, `me`, `my_bookings`, `booking`. POST: `register`, `login`, `logout`, `profile`, `book`, `pay`, `cancel`, `review`, `contact`, `subscribe`. **Бронь, оплата и отмена только после входа** (иначе 401) и только по своим броням. При отмене оплаченной брони онлайн-оплата возвращается автоматически (за вычетом удержания по БП-7, функция `fn_public_cancel`). Ошибки полей — 422 со списком полей |
 | `api.py` | JSON для портала: шахматка, свободные номера, расчёт цены |
 
 Кроме того, основные сценарии портала (`index`, `search`, `booking`, `booking_new`, `bookings`, `guests`, `guest`, `cleaning`, `maintenance`, `notifications`, `server`, `login`) отдают JSON вместо HTML, если передать `format=json` или заголовок `Accept: application/json`. Отчёты отдают JSON через `reports.py?format=json`.

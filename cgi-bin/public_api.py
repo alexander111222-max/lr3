@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import psycopg
 
 from app import db, labels
+from app.html import rub
 from app.cgi_io import BadRequest, Request, json_response
 from app.validate import ValidationError, Validator
 
@@ -138,10 +139,13 @@ def handle(req, conn, token):
         v.done()
         if action == "pay":
             r = db.call(conn, "SELECT fn_public_pay(%s, %s, %s) AS amount", (code, contact, token))
-            return {"message": f"Оплата {r['amount']} руб. принята (демонстрационный платёж)", "amount": r["amount"]}
-        r = db.call(conn, "SELECT fn_public_cancel(%s, %s, %s) AS penalty", (code, contact, token))
-        return {"message": "Бронирование отменено" + (f", удержано {r['penalty']} руб." if r["penalty"] else " без удержания"),
-                "penalty": r["penalty"]}
+            return {"message": f"Оплата {rub(r['amount'])} принята (демонстрационный платёж)", "amount": r["amount"]}
+        with db.atomic(conn):
+            r = db.one(conn, "SELECT * FROM fn_public_cancel(%s, %s, %s)", (code, contact, token))
+        msg = "Бронирование отменено" + (f", удержано {rub(r['penalty'])} (БП-7)" if r["penalty"] else " без удержания")
+        if r["refunded"]:
+            msg += f". Возвращено {rub(r['refunded'])} на карту, с которой была оплата"
+        return {"message": msg, "penalty": r["penalty"], "refunded": r["refunded"]}
 
     if action == "review":
         code, contact = contact_params(v)

@@ -716,11 +716,12 @@ BEGIN
 END
 $$;
 
-CREATE OR REPLACE FUNCTION fn_public_booking(p_code text, p_contact text, p_token text)
+DROP FUNCTION IF EXISTS fn_public_booking(text, text, text);
+CREATE FUNCTION fn_public_booking(p_code text, p_contact text, p_token text)
 RETURNS TABLE (public_code char(8), status booking_status, status_ru text, check_in date, check_out date,
                nights int, guests_count smallint, category_name varchar, guest_name text, total numeric,
                paid numeric, balance numeric, first_night numeric, can_pay boolean, can_cancel boolean,
-               free_cancel_until timestamp, can_review boolean, has_review boolean)
+               free_cancel_until timestamp, can_review boolean, has_review boolean, refunded numeric)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = hotel, public AS $$
     SELECT b.public_code, b.status, fn_booking_status_ru(b.status), b.check_in, b.check_out,
            b.check_out - b.check_in, b.guests_count, c.name, g.first_name || ' ' || g.last_name,
@@ -729,7 +730,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = hotel, public AS $$
            b.status IN ('created', 'confirmed'),
            (b.check_in + time '12:00') - interval '24 hours',
            b.status = 'completed' AND NOT EXISTS (SELECT 1 FROM review r WHERE r.booking_id = b.booking_id),
-           EXISTS (SELECT 1 FROM review r WHERE r.booking_id = b.booking_id)
+           EXISTS (SELECT 1 FROM review r WHERE r.booking_id = b.booking_id),
+           (SELECT coalesce(-sum(p.amount), 0) FROM payment p WHERE p.invoice_id = ib.invoice_id AND p.amount < 0)
       FROM booking b
       JOIN guest g USING (guest_id)
       JOIN room rm USING (room_id)
@@ -767,9 +769,27 @@ BEGIN
 END
 $$;
 
-CREATE OR REPLACE FUNCTION fn_public_cancel(p_code text, p_contact text, p_token text) RETURNS numeric
-LANGUAGE sql SECURITY DEFINER SET search_path = hotel, public AS $$
-    SELECT fn_booking_cancel(_public_booking_id(p_code, p_contact, p_token), NULL)
+-- Отмена брони гостем в личном кабинете (БП-7). Переплата, внесённая онлайн, сразу возвращается
+-- тем же способом (демонстрационный возврат); оплату на стойке возвращает администратор.
+DROP FUNCTION IF EXISTS fn_public_cancel(text, text, text);
+CREATE FUNCTION fn_public_cancel(p_code text, p_contact text, p_token text)
+RETURNS TABLE (penalty numeric, refunded numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = hotel, public AS $$
+DECLARE
+    v_id bigint := _public_booking_id(p_code, p_contact, p_token);
+    v_inv bigint;
+    v_online numeric;
+BEGIN
+    penalty := fn_booking_cancel(v_id, NULL);
+    SELECT invoice_id INTO v_inv FROM invoice WHERE booking_id = v_id;
+    SELECT coalesce(sum(amount), 0) INTO v_online FROM payment WHERE invoice_id = v_inv AND method = 'online';
+    refunded := least(greatest(-fn_invoice_balance(v_inv), 0), v_online);
+    IF refunded > 0 THEN
+        INSERT INTO payment (invoice_id, amount, method) VALUES (v_inv, -refunded, 'online');
+        PERFORM _invoice_refresh(v_inv);
+    END IF;
+    RETURN NEXT;
+END
 $$;
 
 CREATE OR REPLACE FUNCTION fn_review_add(p_code text, p_contact text, p_token text, p_rating smallint,

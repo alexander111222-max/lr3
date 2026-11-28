@@ -24,7 +24,7 @@ def handler(ctx):
             msg = "Кассовая смена открыта"
         else:
             diff = db.call(ctx.conn, "SELECT fn_cash_shift_close(%s, %s) AS d", (emp, amount))["d"]
-            msg = "Смена закрыта" + (", расхождений нет" if diff == 0 else f", расхождение {diff} руб. (сообщено менеджеру)")
+            msg = "Смена закрыта" + (", расхождений нет" if diff == 0 else f", расхождение {html.rub(diff)} (сообщено менеджеру)")
         return redirect(html.url("cash.py", msg=msg))
 
     shift = db.one(ctx.conn, "SELECT * FROM cash_shift WHERE employee_id = %s AND closed_at IS NULL", (emp,))
