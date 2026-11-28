@@ -21,6 +21,21 @@ python -m unittest tests.test_e2e -v        # 7 сквозных испытан�
 python docs/make_screenshots.py             # скриншоты для отчёта -> docs/img
 ```
 
+## Запуск в Docker (без установки PostgreSQL и Python)
+
+Нужен Docker Desktop (запущенный). Из корня проекта:
+
+```powershell
+docker compose up --build -d      # собрать и запустить; сайт: http://localhost:8080/
+docker compose logs -f web        # журнал Apache и CGI
+docker compose down               # остановить (БД сохраняется в томе pgdata)
+docker compose down -v            # остановить и удалить БД (при следующем запуске создастся заново)
+```
+
+Контейнеры: `db` — PostgreSQL 17 (с компьютера доступен на localhost:5433, суперпользователь postgres / `Postgres#Hotel2026`),
+`web` — Apache 2.4 + mod_cgid + Python 3.13 (`Dockerfile`, `docker/`). При первом старте `web` сам создаёт БД hotel
+сценарием `db/deploy.py` с демо-данными. Порт 8080 не должен быть занят (`python main.py` в это время не запускать).
+
 ## Учётные записи
 
 Портал сотрудников (`/cgi-bin/login.py`):
