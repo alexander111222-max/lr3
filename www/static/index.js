@@ -67,7 +67,7 @@ function renderResults(data, params) {
           <span class="${r.available <= 3 ? 'tag-few' : 'tag-free'}">${r.available <= 3 ? 'Осталось ' + plural(r.available, 'номер', 'номера', 'номеров') : 'Есть свободные номера'}</span>
           <div class="chips">${(c.amenities || []).slice(0, 5).map(a => `<span class="chip">${esc(a.name)}</span>`).join('')}</div>
           <p class="muted small">${esc(c.policy_text || '')}</p>
-          <div class="price"><div>${disc ? `<s>${money(r.total)}</s>` : ''}<b>${money(r.total_after)}</b><br><small>за ${plural(r.nights, 'ночь', 'ночи', 'ночей')}${disc ? `, скидка ${r.promo_pct}%` : ''}</small></div>
+          <div class="price"><div>${disc ? `<s>${money(r.total)}</s>` : ''}<b>${money(r.total_after)}</b><br><small>за ${plural(r.nights, 'ночь', 'ночи', 'ночей')}${disc ? `, ${r.discount_source === 'loyalty' ? 'скидка постоянного гостя' : 'промокод'} −${Number(r.promo_pct)}%` : ''}</small></div>
             <div class="btn-col"><button class="btn btn-gold" type="button" data-book="${r.category_id}">Забронировать</button>
               <a class="more-link" href="${href}">Подробнее о номере</a></div></div>
         </div></article>`;

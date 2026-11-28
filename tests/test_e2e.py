@@ -16,7 +16,17 @@ from datetime import date, timedelta
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
 
+from app.config import get_config
 from server.run_server import Handler
+
+
+def pg_connect(role_key):
+    """Подключение к БД под прикладной ролью с паролем из config.ini."""
+    import psycopg
+    cfg = get_config()
+    return psycopg.connect(host=cfg.get("database", "host"), port=cfg.get("database", "port"),
+                           dbname=cfg.get("database", "dbname"), user=cfg.get("roles", role_key + "_user"),
+                           password=cfg.get("roles", role_key + "_password"), autocommit=True)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -326,6 +336,19 @@ class E2E(unittest.TestCase):
         self.assertEqual(code, 409)
         self.assertIn("не найдена", d["error"])
         self.assertEqual(ocall("pay", {"code": pc})[0], 409)
+        # БП-9: постоянный гость (скидка 10%) + промокод — применяется наибольшая скидка, не обе сразу
+        base_total = float(next(r for r in call("search", check_in=ci, check_out=co, guests=2)[1]["results"] if r["category_id"] == 2)["total"])
+        sok = {**base, "doc_number": "4010 123456", "last_name": "Соколов", "first_name": "Игорь",
+               "birth_date": "1985-03-14", "phone": "+79111234567", "email": "sokolov@mail.ru"}
+        for promo, pct, source in (("WELCOME10", 10, "loyalty"), ("WINTER15", 15, "promo")):
+            res = next(r for r in ocall("search", check_in=ci, check_out=co, guests=2, promo=promo)[1]["results"]
+                       if r["category_id"] == 2)
+            self.assertEqual((float(res["promo_pct"]), res["discount_source"]), (pct, source), promo)
+            self.assertAlmostEqual(float(res["total_after"]), base_total * (1 - pct / 100), places=2)
+            code, d = ocall("book", {**sok, "promo": promo})
+            self.assertEqual(code, 201, d)
+            self.assertAlmostEqual(float(d["booking"]["total"]), float(res["total_after"]), places=2)
+            self.assertEqual(ocall("cancel", {"code": d["booking"]["public_code"]})[0], 200)
         # владелец оплачивает и отменяет
         code, d = ucall("pay", {"code": pc})
         self.assertEqual(code, 200, d)
@@ -353,7 +376,7 @@ class E2E(unittest.TestCase):
         self.assertEqual(ucall("booking", code=pc)[0], 401)
         # роль hotel_public не имеет прямого доступа к таблицам и не может вызвать функции брони без сеанса
         import psycopg
-        with psycopg.connect(host="127.0.0.1", user="hotel_public", dbname="hotel", autocommit=True) as pg:
+        with pg_connect("public") as pg:
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 pg.execute("SELECT * FROM hotel.guest LIMIT 1")
             with self.assertRaises(psycopg.errors.RaiseException):
@@ -398,8 +421,15 @@ class E2E(unittest.TestCase):
         code, _, body = mgr.req("/cgi-bin/pricing.py", {"tab": "promo", "code": "bad code", "discount_pct": 99,
                                                         "valid_from": "x", "valid_to": "", "max_uses": 0})
         self.assertEqual(code, 422)
-        self.assertEqual(mgr.req("/cgi-bin/content.py", {"tab": "news", "title": "Тестовая новость",
-                                                         "body": "Текст новости", "is_published": "1"})[0], 303)
+        self.assertEqual(mgr.req("/cgi-bin/content.py", {"tab": "news", "title": "Тестовая новость (черновик)",
+                                                         "body": "Текст новости"})[0], 303)
+        self.assertNotIn("Тестовая новость", Client(self.base).req("/cgi-bin/public_api.py",
+                                                                   params={"action": "news"})[2])
+        # поиск брони по коду, который называет гость
+        rec2 = self.client("reception", "Reception2026")
+        some = rec2.json("/cgi-bin/bookings.py")[1]["bookings"][0]
+        found = rec2.json("/cgi-bin/bookings.py", q=some["public_code"].lower())[1]["bookings"]
+        self.assertEqual([b["booking_id"] for b in found], [some["booking_id"]])
         self.assertEqual(mgr.req("/cgi-bin/staff.py", {"tab": "employees", "full_name": "Тестов Тест", "role": "maid",
                                                        "login": "test.maid", "password": "Passw0rd1"})[0], 403)
         adm = self.client("admin", "Admin2026")

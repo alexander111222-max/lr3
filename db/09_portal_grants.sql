@@ -74,7 +74,7 @@ GRANT SELECT ON season, promo_code, promo_redemption, channel_quota, review, mai
 GRANT SELECT ON v_public_catalog, v_public_reviews, v_public_news, v_public_faq, v_public_info TO hotel_guests;
 GRANT EXECUTE ON FUNCTION
     fn_booking_status_ru(booking_status),
-    fn_public_search(date, date, smallint, text),
+    fn_public_search(date, date, smallint, text, text),
     fn_public_book(date, date, smallint, smallint, text, text, text, date, doc_type, text, text, text, text, text, text),
     fn_public_booking(text, text, text),
     fn_public_pay(text, text, text),

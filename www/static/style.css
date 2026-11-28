@@ -173,3 +173,18 @@ body.auth { min-height: 100vh; display: grid; place-items: center; background: l
   .avatar { display: none; }
   table.data { display: block; overflow-x: auto; }
 }
+
+/* таблица карточками на телефоне (задания на уборку) */
+@media (max-width: 700px) {
+  table.data.cards, table.data.cards tbody, table.data.cards tr, table.data.cards td { display: block; width: 100%; }
+  table.data.cards { overflow: visible; background: transparent; box-shadow: none; }
+  table.data.cards thead { display: none; }
+  table.data.cards tr { background: #fff; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 12px; padding: 8px 4px; }
+  table.data.cards td { border: 0; padding: 4px 12px; display: flex; gap: 10px; align-items: flex-start; }
+  table.data.cards td::before { content: attr(data-label); flex: 0 0 110px; color: var(--muted); font-size: 12px; padding-top: 2px; }
+  table.data.cards td[data-label="Действия"] { display: block; }
+  table.data.cards td[data-label="Действия"]::before { display: none; }
+  table.data.cards .op { display: flex; width: 100%; }
+  table.data.cards .op button { width: 100%; padding: 12px; font-size: 15px; }
+  table.data.cards .checklist label { font-size: 15px; padding: 8px 0; }
+}

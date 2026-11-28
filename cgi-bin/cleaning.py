@@ -47,10 +47,10 @@ def handler(ctx):
             SELECT * FROM v_cleaning_tasks
              WHERE (employee_id = %(e)s OR (employee_id IS NULL AND floor = ANY(%(f)s)))
                AND (status <> 'done' OR finished_at >= current_date)
-             ORDER BY status DESC, floor, room_number""", {"e": user["employee_id"], "f": user["floors"] or []})
+             ORDER BY array_position(ARRAY['in_progress','new','done']::task_status[], status), floor, room_number""", {"e": user["employee_id"], "f": user["floors"] or []})
     else:
         tasks = db.rows(ctx.conn, "SELECT * FROM v_cleaning_tasks WHERE status <> 'done' OR finished_at >= current_date "
-                                  "ORDER BY status DESC, floor, room_number")
+                                  "ORDER BY array_position(ARRAY['in_progress','new','done']::task_status[], status), floor, room_number")
     if req.wants_json:
         return json_response({"ok": True, "tasks": tasks})
 
@@ -81,7 +81,7 @@ def handler(ctx):
         ["№", "Номер", "Этаж", "Вид", "Статус", "Состояние номера", "Исполнитель", "Поставлено", "Действия"],
         [[t["task_id"], t["room_number"], t["floor"], esc(labels.CLEANING_TYPE[t["type"]]), html.badge("task", t["status"]),
           html.badge("room", t["room_status"]), esc(t["maid_name"]) or "—", html.dt(t["created_at"]), actions(t)]
-         for t in tasks], empty="Заданий нет")
+         for t in tasks], empty="Заданий нет", cls="data cards")
     return ctx.page("Задания на уборку", body)
 
 

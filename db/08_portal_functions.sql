@@ -575,21 +575,41 @@ BEGIN
 END
 $$;
 
--- Поиск для сайта: доступность по категориям (без раскрытия конкретных номеров)
-CREATE OR REPLACE FUNCTION fn_public_search(p_check_in date, p_check_out date, p_guests smallint, p_promo text DEFAULT NULL)
+-- Скидка гостя по программе лояльности, %, по сеансу сайта (0, если гость не вошёл или не связан с карточкой)
+CREATE OR REPLACE FUNCTION _account_loyalty_pct(p_token text) RETURNS numeric
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT fn_loyalty_discount(g.loyalty) * 100 FROM guest g
+                      WHERE g.guest_id = (fn_account_from_token(p_token)).guest_id AND NOT g.is_anonymized), 0)
+$$;
+
+-- Поиск для сайта: доступность по категориям (без раскрытия конкретных номеров).
+-- БП-9: скидки не суммируются — применяется наибольшая из скидки лояльности и промокода;
+-- сумма в поиске рассчитывается так же, как при создании брони (fn_public_book).
+CREATE OR REPLACE FUNCTION fn_public_search(p_check_in date, p_check_out date, p_guests smallint,
+                                            p_promo text DEFAULT NULL, p_token text DEFAULT NULL)
 RETURNS TABLE (category_id smallint, category_name varchar, available int, nights int,
-               total numeric, discount numeric, total_after numeric, promo_pct numeric)
+               total numeric, discount numeric, total_after numeric, promo_pct numeric, discount_source text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = hotel, public AS $$
 #variable_conflict use_column
-DECLARE p promo_code;
+DECLARE
+    p promo_code;
+    v_loyal numeric := _account_loyalty_pct(p_token);
+    v_promo numeric;
+    v_pct numeric;
+    v_src text;
 BEGIN
     p := _promo_find(p_promo, p_check_in);
+    v_promo := coalesce(p.discount_pct, 0);
+    v_pct := greatest(v_loyal, v_promo);
+    v_src := CASE WHEN v_pct = 0 THEN NULL WHEN v_promo > v_loyal THEN 'promo' ELSE 'loyalty' END;
     RETURN QUERY
     SELECT f.category_id, f.category_name, count(*)::int, (p_check_out - p_check_in)::int,
            min(f.total_cost),
-           round(min(f.total_cost) * coalesce(p.discount_pct, 0) / 100, 2),
-           min(f.total_cost) - round(min(f.total_cost) * coalesce(p.discount_pct, 0) / 100, 2),
-           coalesce(p.discount_pct, 0)
+           min(f.total_cost) - (SELECT sum(round(s.price * (1 - v_pct / 100), 2))
+                                  FROM fn_calc_stay_cost(f.category_id, p_check_in, p_check_out) s),
+           (SELECT sum(round(s.price * (1 - v_pct / 100), 2))
+              FROM fn_calc_stay_cost(f.category_id, p_check_in, p_check_out) s),
+           v_pct, v_src
       FROM fn_find_free_rooms(p_check_in, p_check_out, NULL, p_guests) f
      WHERE NOT EXISTS (                                -- квота канала «Сайт» (если задана)
              SELECT 1 FROM channel_quota q
@@ -615,10 +635,13 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = hotel, public AS $$
 DECLARE
     v_guest int;
     v_room int;
+    v_cat smallint;
     v_id bigint;
+    v_inv bigint;
     p promo_code;
     a guest_account;
-    v_before numeric;
+    v_loyal numeric;
+    v_base numeric;
     v_after numeric;
 BEGIN
     -- бронировать на сайте может только зарегистрированный гость, вошедший в личный кабинет
@@ -627,7 +650,7 @@ BEGIN
         RAISE 'Для бронирования войдите в личный кабинет или зарегистрируйтесь';
     END IF;
     p := _promo_find(p_promo, p_check_in);
-    SELECT f.room_id INTO v_room FROM fn_public_search(p_check_in, p_check_out, p_guests) s
+    SELECT f.room_id, f.category_id INTO v_room, v_cat FROM fn_public_search(p_check_in, p_check_out, p_guests) s
       JOIN fn_find_free_rooms(p_check_in, p_check_out, p_category, p_guests) f ON f.category_id = s.category_id
      WHERE s.category_id = p_category ORDER BY f.room_number LIMIT 1;
     IF v_room IS NULL THEN RAISE 'К сожалению, номера этой категории на выбранные даты закончились'; END IF;
@@ -641,19 +664,27 @@ BEGIN
         UPDATE guest g SET phone = p_phone, email = coalesce(nullif(p_email, ''), g.email) WHERE g.guest_id = v_guest;
     END IF;
 
+    -- _booking_create начисляет проживание по тарифу со скидкой лояльности гостя (если она есть)
     v_id := _booking_create(v_guest, v_room, p_check_in, p_check_out, p_guests, 'website', p_wishes, NULL, false);
 
-    IF p.promo_id IS NOT NULL THEN
-        SELECT b.total_cost INTO v_before FROM booking b WHERE b.booking_id = v_id;
-        UPDATE invoice_item it SET price = round(it.price * (1 - p.discount_pct / 100), 2),
-                                   description = it.description || ' (промокод ' || p.code || ', −' || p.discount_pct || '%)'
-         WHERE it.invoice_id = (SELECT i.invoice_id FROM invoice i WHERE i.booking_id = v_id) AND it.kind = 'accommodation';
-        SELECT sum(it.amount) INTO v_after FROM invoice_item it
-         WHERE it.invoice_id = (SELECT i.invoice_id FROM invoice i WHERE i.booking_id = v_id) AND it.kind = 'accommodation';
-        UPDATE booking b SET total_cost = v_after,
-                             first_night_cost = round(b.first_night_cost * (1 - p.discount_pct / 100), 2)
+    -- БП-9: промокод применяется вместо скидки лояльности, только если он больше; скидки не суммируются
+    SELECT fn_loyalty_discount(g.loyalty) * 100 INTO v_loyal FROM guest g WHERE g.guest_id = v_guest;
+    IF p.promo_id IS NOT NULL AND p.discount_pct > v_loyal THEN
+        SELECT i.invoice_id INTO v_inv FROM invoice i WHERE i.booking_id = v_id;
+        UPDATE invoice_item it
+           SET price = round(fn_tariff_price(v_cat, it.stay_date) * (1 - p.discount_pct / 100), 2),
+               description = replace(it.description, ' (скидка по программе лояльности)', '')
+                             || ' (промокод ' || p.code || ', −' || p.discount_pct || '%)'
+         WHERE it.invoice_id = v_inv AND it.kind = 'accommodation';
+        SELECT sum(fn_tariff_price(v_cat, it.stay_date)), sum(it.amount) INTO v_base, v_after
+          FROM invoice_item it WHERE it.invoice_id = v_inv AND it.kind = 'accommodation';
+        UPDATE booking b
+           SET total_cost = v_after,
+               first_night_cost = (SELECT it.price FROM invoice_item it
+                                    WHERE it.invoice_id = v_inv AND it.kind = 'accommodation'
+                                    ORDER BY it.stay_date LIMIT 1)
          WHERE b.booking_id = v_id;
-        INSERT INTO promo_redemption (promo_id, booking_id, discount_amount) VALUES (p.promo_id, v_id, v_before - v_after);
+        INSERT INTO promo_redemption (promo_id, booking_id, discount_amount) VALUES (p.promo_id, v_id, v_base - v_after);
         UPDATE promo_code SET used_count = used_count + 1 WHERE promo_id = p.promo_id;
     END IF;
 

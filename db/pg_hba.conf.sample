@@ -1,26 +1,27 @@
-# Фрагмент pg_hba.conf для АИС «Гостиница» (PostgreSQL 17).
-# Windows: C:\Program Files\PostgreSQL\17\data\pg_hba.conf
-# Linux:   /etc/postgresql/17/main/pg_hba.conf
+# Фрагмент pg_hba.conf для АИС «Гостиница» (PostgreSQL 17/18).
+# Windows: C:\Program Files\PostgreSQL\<версия>\data\pg_hba.conf
+# Linux:   /etc/postgresql/<версия>/main/pg_hba.conf
 # Правила просматриваются сверху вниз до первого совпадения, поэтому строки
 # базы hotel размещаются ВЫШЕ общих правил. Строки с методом trust удалить.
 # После изменения: SELECT pg_reload_conf();  (или перезапуск службы)
 #
-# TYPE  DATABASE  USER                                ADDRESS          METHOD
+# TYPE  DATABASE  USER                                            ADDRESS          METHOD
 
 # суперпользователь — только локально и только по паролю
-local   all       postgres                                             scram-sha-256
-host    all       postgres                            127.0.0.1/32     scram-sha-256
-host    all       postgres                            ::1/128          scram-sha-256
+local   all       postgres                                                         scram-sha-256
+host    all       postgres                                        127.0.0.1/32     scram-sha-256
+host    all       postgres                                        ::1/128          scram-sha-256
 
-# БД hotel: только прикладные роли, только с сервера приложений (локально)
-host    hotel     hotel_web,hotel_analyst,hotel_dba   127.0.0.1/32     scram-sha-256
-host    hotel     hotel_web,hotel_analyst,hotel_dba   ::1/128          scram-sha-256
+# БД hotel: только прикладные роли (персонал, отчёты, публичный сайт, администратор БД),
+# только с сервера приложений (локально)
+host    hotel     hotel_web,hotel_analyst,hotel_public,hotel_dba  127.0.0.1/32     scram-sha-256
+host    hotel     hotel_web,hotel_analyst,hotel_public,hotel_dba  ::1/128          scram-sha-256
 # удалённое администрирование БД из локальной сети (только hotel_dba)
-host    hotel     hotel_dba                           192.168.0.0/24   scram-sha-256
+host    hotel     hotel_dba                                       192.168.0.0/24   scram-sha-256
 # все прочие подключения к hotel запрещены
-host    hotel     all                                 0.0.0.0/0        reject
-host    hotel     all                                 ::/0             reject
+host    hotel     all                                             0.0.0.0/0        reject
+host    hotel     all                                             ::/0             reject
 
-# прикладные роли не могут подключаться к другим БД
-host    all       hotel_web,hotel_analyst,hotel_dba   0.0.0.0/0        reject
-host    all       hotel_web,hotel_analyst,hotel_dba   ::/0             reject
+# прикладные роли не могут подключаться к другим БД (в том числе к служебной postgres)
+host    all       hotel_web,hotel_analyst,hotel_public,hotel_dba  0.0.0.0/0        reject
+host    all       hotel_web,hotel_analyst,hotel_public,hotel_dba  ::/0             reject

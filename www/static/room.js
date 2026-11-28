@@ -155,7 +155,7 @@ async function checkPrice(form) {
   box.innerHTML = `
     <div class="q-row"><span>${plural(r.nights, 'ночь', 'ночи', 'ночей')}, ${plural(+params.guests, 'гость', 'гостя', 'гостей')}</span>
       <span>${money(r.total)}</span></div>
-    ${disc ? `<div class="q-row disc"><span>Скидка по промокоду ${r.promo_pct}%</span><span>−${money(r.discount)}</span></div>` : ''}
+    ${disc ? `<div class="q-row disc"><span>${r.discount_source === 'loyalty' ? 'Скидка постоянного гостя' : 'Скидка по промокоду'} ${Number(r.promo_pct)}%</span><span>−${money(r.discount)}</span></div>` : ''}
     <div class="q-row total"><span>Итого</span><b>${money(r.total_after)}</b></div>
     <p class="${r.available <= 3 ? 'tag-few' : 'tag-free'}">${r.available <= 3 ? 'Осталось ' + plural(r.available, 'номер', 'номера', 'номеров') + '!' : 'Есть свободные номера'}</p>
     <button class="btn btn-gold btn-wide" type="button" id="bookNow">Забронировать</button>`;

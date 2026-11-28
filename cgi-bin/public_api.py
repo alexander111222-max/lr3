@@ -98,7 +98,8 @@ def handle(req, conn, token):
         ci, co, guests, promo = stay(v, today)
         v.done()
         with db.atomic(conn):
-            rows = db.rows(conn, "SELECT * FROM fn_public_search(%s, %s, %s::smallint, %s)", (ci, co, guests, promo))
+            rows = db.rows(conn, "SELECT * FROM fn_public_search(%s, %s, %s::smallint, %s, %s)",
+                           (ci, co, guests, promo, token))
         return {"results": rows, "nights": (co - ci).days}
 
     if action == "booking":

@@ -15,6 +15,7 @@
 pip install "psycopg[binary]"
 copy config.example.ini config.ini          # при необходимости поменять пароли ролей
 python db/deploy.py --drop                  # создаст роли, БД hotel и демо-данные (спросит пароль postgres)
+# если пароль не принимается во встроенном терминале IDE:  .\db\deploy.ps1
 python main.py                              # сайт: http://127.0.0.1:8080/   портал: http://127.0.0.1:8080/cgi-bin/login.py
 python -m unittest tests.test_e2e -v        # 7 сквозных испытаний
 python docs/make_screenshots.py             # скриншоты для отчёта -> docs/img
@@ -45,7 +46,9 @@ python docs/make_screenshots.py             # скриншоты для отчё
 | hotel_analyst | hotel_readers | только чтение отчётов, без ПДн |
 | hotel_public | hotel_guests | сайт: только 14 функций гостевого портала и представления `v_public_*` |
 
-Ограничение подключений — `db/pg_hba.conf.sample`, параметры сервера — `db/postgresql.conf.sample`.
+Ограничение подключений — `db/pg_hba.conf.sample` (все 4 роли входа, включая `hotel_public`; строки `trust` из стандартного `pg_hba.conf` нужно удалить, иначе прикладные роли пускают даже в служебную БД `postgres`), параметры сервера — `db/postgresql.conf.sample`. Проверено на PostgreSQL 17 и 18.
+
+**Перед показом или снятием скриншотов пересоздайте БД** (`python db/deploy.py --drop` или `.\db\deploy.ps1`): тесты добавляют брони, платежи и черновики новостей.
 
 ## Структура
 
