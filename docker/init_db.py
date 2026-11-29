@@ -31,5 +31,5 @@ if exists:
     print("init_db: БД hotel уже существует", flush=True)
 else:
     print("init_db: создание БД hotel (db/deploy.py)", flush=True)
-    subprocess.run([sys.executable, "/var/www/hotel/db/deploy.py", "--host", HOST],
+    subprocess.run([sys.executable, "/app/db/deploy.py", "--host", HOST],
                    env={**os.environ, "PGPASSWORD": PASSWORD}, check=True, stdin=subprocess.DEVNULL)

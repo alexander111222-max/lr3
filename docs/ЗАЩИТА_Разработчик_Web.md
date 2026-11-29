@@ -129,11 +129,13 @@
 |---|---|
 | `docker-compose.yml` | описывает **два контейнера** в общей сети `hotelNetwork`: `hotel_db` — PostgreSQL 17 (готовый образ `postgres:17`, данные в томе `pgdata`, чтобы не терялись при перезапуске) и `hotel_web` — Apache + мой CGI-сервис (собирается из `Dockerfile`, `depends_on: hotel_db`). Порты: сайт `8080`, БД `5433` |
 | `.env-docker` | переменные окружения обоих контейнеров (`env_file`): пароль суперпользователя postgres, имя хоста БД, часовой пояс Europe/Moscow |
-| `Dockerfile` | как собирается образ `hotel_web`: берём `python:3.13-slim`, ставим `apache2`, включаем `mod_cgid`, ставим `psycopg`, копируем `app/`, `cgi-bin/`, `www/`, `db/`. Окончания строк CRLF → LF и первая строка CGI-файлов `#!/usr/local/bin/python3` (иначе Linux не запустит сценарий) |
-| `docker/apache-hotel.conf` | тот же виртуальный хост Apache, что в `server/`, но журналы пишутся в вывод контейнера |
-| `docker/config.ini` | настройки для Docker: `host = hotel_db` — к БД обращаемся по **имени контейнера**, а не 127.0.0.1. Лежит вне сайта (`/etc/hotel/`), читать может только Apache |
-| `docker/init_db.py`, `docker/entrypoint.sh` | команда запуска контейнера `hotel_web` (вместо `command:` в compose): ждут PostgreSQL, и если БД `hotel` ещё нет — запускают `db/deploy.py`; затем запускают Apache |
+| `Dockerfile` | как собирается образ `hotel_web` (7 строк): берём `python:3.13`, ставим `apache2` и включаем модуль `mod_cgid`, ставим зависимости из `requirements.txt` (`psycopg`), копируем проект в `/app`, подкладываем свой виртуальный хост вместо стандартного `000-default.conf`. `CMD`: создать БД, если её нет (`docker/init_db.py`), и запустить Apache |
+| `docker/apache-hotel.conf` | виртуальный хост Apache в контейнере: `DocumentRoot /app/www`, `ScriptAlias /cgi-bin/`, `AddHandler cgi-script .py`, `SetEnv HOTEL_CONFIG`; журналы пишутся в вывод контейнера (`docker logs hotel_web`) |
+| `docker/config.ini` | настройки для Docker: `host = hotel_db` — к БД обращаемся по **имени контейнера**, а не 127.0.0.1. Из браузера файл недоступен: сайт отдаёт только `www/` и `cgi-bin/` |
+| `docker/init_db.py` | запускается при старте контейнера: ждёт PostgreSQL и, если БД `hotel` ещё нет, запускает `db/deploy.py` |
 | `.dockerignore` | что не копировать в образ: `.git`, `tests`, `docs`, мой локальный `config.ini` с паролями |
+| `requirements.txt` | зависимости Python для образа: `psycopg[binary]` |
+| `.gitattributes` | CGI-файлы хранятся с переводами строк LF: иначе Linux не поймёт первую строку `#!/usr/bin/env python3` |
 
 Как сказать на защите: *«Проект можно развернуть одной командой `docker compose up`. Поднимаются два контейнера —
 СУБД PostgreSQL и web-сервер Apache с CGI-сценариями на Python. Они общаются по внутренней сети Docker,
