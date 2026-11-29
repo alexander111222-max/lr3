@@ -127,11 +127,12 @@
 
 | Файл | Что внутри |
 |---|---|
-| `docker-compose.yml` | описывает **два контейнера**: `db` — PostgreSQL 17 (данные в томе `pgdata`, чтобы не терялись при перезапуске), `web` — Apache + мой CGI-сервис. `web` стартует только когда `db` готова (`healthcheck` с `pg_isready`). Порты: сайт `8080`, БД `5433` |
-| `Dockerfile` | как собирается образ `web`: берём `python:3.13-slim`, ставим `apache2`, включаем `mod_cgid`, ставим `psycopg`, копируем `app/`, `cgi-bin/`, `www/`, `db/`. Окончания строк CRLF → LF и первая строка CGI-файлов `#!/usr/local/bin/python3` (иначе Linux не запустит сценарий) |
+| `docker-compose.yml` | описывает **два контейнера** в общей сети `hotelNetwork`: `hotel_db` — PostgreSQL 17 (готовый образ `postgres:17`, данные в томе `pgdata`, чтобы не терялись при перезапуске) и `hotel_web` — Apache + мой CGI-сервис (собирается из `Dockerfile`, `depends_on: hotel_db`). Порты: сайт `8080`, БД `5433` |
+| `.env-docker` | переменные окружения обоих контейнеров (`env_file`): пароль суперпользователя postgres, имя хоста БД, часовой пояс Europe/Moscow |
+| `Dockerfile` | как собирается образ `hotel_web`: берём `python:3.13-slim`, ставим `apache2`, включаем `mod_cgid`, ставим `psycopg`, копируем `app/`, `cgi-bin/`, `www/`, `db/`. Окончания строк CRLF → LF и первая строка CGI-файлов `#!/usr/local/bin/python3` (иначе Linux не запустит сценарий) |
 | `docker/apache-hotel.conf` | тот же виртуальный хост Apache, что в `server/`, но журналы пишутся в вывод контейнера |
-| `docker/config.ini` | настройки для Docker: `host = db` — к БД обращаемся по **имени контейнера**, а не 127.0.0.1. Лежит вне сайта (`/etc/hotel/`), читать может только Apache |
-| `docker/init_db.py`, `docker/entrypoint.sh` | при старте контейнера ждут PostgreSQL, и если БД `hotel` ещё нет — запускают `db/deploy.py`; затем запускают Apache |
+| `docker/config.ini` | настройки для Docker: `host = hotel_db` — к БД обращаемся по **имени контейнера**, а не 127.0.0.1. Лежит вне сайта (`/etc/hotel/`), читать может только Apache |
+| `docker/init_db.py`, `docker/entrypoint.sh` | команда запуска контейнера `hotel_web` (вместо `command:` в compose): ждут PostgreSQL, и если БД `hotel` ещё нет — запускают `db/deploy.py`; затем запускают Apache |
 | `.dockerignore` | что не копировать в образ: `.git`, `tests`, `docs`, мой локальный `config.ini` с паролями |
 
 Как сказать на защите: *«Проект можно развернуть одной командой `docker compose up`. Поднимаются два контейнера —

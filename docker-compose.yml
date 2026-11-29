@@ -1,36 +1,43 @@
-# АИС «Гостиница» в Docker: два контейнера — СУБД PostgreSQL и web-сервер Apache с CGI на Python.
-#
-#   docker compose up --build        # собрать и запустить → http://localhost:8080/
-#   docker compose down              # остановить (данные БД сохраняются в томе pgdata)
-#   docker compose down -v           # остановить и удалить БД (при следующем запуске создастся заново)
-#   docker compose logs -f web       # журнал Apache и CGI-сценариев
 services:
-  db:
+  hotel_db:
+    container_name:
+      "hotel_db"
     image: postgres:17
-    environment:
-      POSTGRES_PASSWORD: Postgres#Hotel2026   # пароль суперпользователя postgres (демо)
-      TZ: Europe/Moscow
-      PGTZ: Europe/Moscow
+
     volumes:
       - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5433:5432"       # для pgAdmin/psql с компьютера: localhost:5433 (5432 занят локальным PostgreSQL)
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
 
-  web:
-    build: .
-    environment:
-      POSTGRES_PASSWORD: Postgres#Hotel2026   # нужен только для создания БД при первом запуске
-    depends_on:
-      db:
-        condition: service_healthy
+    ports:
+      - "5433:5432"
+
+    networks:
+      - hotelNetwork
+
+    env_file:
+      - .env-docker
+
+
+  hotel_web:
+    container_name:
+      "hotel_web"
+    build:
+      context: .
+
     ports:
       - "8080:80"
-    restart: unless-stopped
+
+    networks:
+      - hotelNetwork
+
+    env_file:
+      - .env-docker
+
+    depends_on:
+      - hotel_db
+
+
+networks:
+  hotelNetwork:
 
 volumes:
   pgdata:

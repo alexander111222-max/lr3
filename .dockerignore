@@ -6,3 +6,4 @@
 config.ini
 docs
 tests
+.env-docker
